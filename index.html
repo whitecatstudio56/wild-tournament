@@ -1381,11 +1381,11 @@ const COL_FIRE=["#ffd83d","#ff7a1a","#e63c00"],COL_SPARK=["#fff3b0","#ffd83d","#
    0.9x emergency) on weak ones — pixel count is the #1 phone cost. */
 const QLEVELS=[
  {particleCap:340,trailMul:1,  emitMul:1,  fxMul:1,  dprCap:1.5, ambient:1},
- {particleCap:120,trailMul:.45,emitMul:2,  fxMul:.5, dprCap:1.05,ambient:.3},
- {particleCap:88, trailMul:.34,emitMul:2.6,fxMul:.4, dprCap:.98, ambient:.18},
- {particleCap:64, trailMul:.26,emitMul:3.4,fxMul:.3, dprCap:.92, ambient:.08},
- {particleCap:44, trailMul:.18,emitMul:4.6,fxMul:.22,dprCap:.86, ambient:0},
- {particleCap:30, trailMul:.12,emitMul:6,  fxMul:.16,dprCap:.8,  ambient:0}];
+ {particleCap:90, trailMul:.4, emitMul:2.4,fxMul:.42,dprCap:1.0, ambient:.22},
+ {particleCap:64, trailMul:.3, emitMul:3.2,fxMul:.32,dprCap:.95, ambient:.1},
+ {particleCap:42, trailMul:.2, emitMul:4.6,fxMul:.22,dprCap:.9,  ambient:0},
+ {particleCap:26, trailMul:.13,emitMul:6.5,fxMul:.14,dprCap:.88, ambient:0},
+ {particleCap:16, trailMul:.09,emitMul:9,  fxMul:.09,dprCap:.84, ambient:0}];
 const QSTART=(()=>{try{
   const fine=window.matchMedia&&matchMedia("(hover:hover) and (pointer:fine)").matches;
   const coarse=window.matchMedia&&matchMedia("(pointer:coarse)").matches;
@@ -1393,9 +1393,8 @@ const QSTART=(()=>{try{
   const cores=navigator.hardwareConcurrency||4;
   const mem=navigator.deviceMemory||0; /* 0 = unknown (iOS Safari) */
   const saveData=!!(navigator.connection&&navigator.connection.saveData);
-  if(saveData||(mem&&mem<=2)||cores<=2)return 4;
-  if((mem&&mem<=4)||cores<=4)return 3;
-  return 3;}catch(e){return 3;}})(); /* every phone starts light: smooth first, premium sprites stay */
+  if(saveData||(mem&&mem<=2)||cores<=2)return 5;
+  return 4;}catch(e){return 4;}})(); /* every phone starts at the smooth tier: premium sprites/content stay, effects stay minimal, adapt only lightens further */
 /* Phones START one level below their ceiling (floor = start-1): the
    first seconds of a match are the heaviest (sprite bakes, everyone
    firing), so starting light keeps controls smooth from the first
@@ -1456,11 +1455,11 @@ function adaptQuality(rawDt){
  Q.frameEMA=Q.frameEMA*(1-emaW)+Math.min(rawMs,50)*emaW;
  if(rawMs>26)Q.longFrames++;
  Q.checkT+=rawDt;
- if(Q.checkT<(landscapePerf?.1:Q.level>=1?.12:.18))return;
+ if(Q.checkT<(landscapePerf?.08:Q.level>=1?.09:.18))return;
  Q.checkT=0;
  const floor=qualityFloor();
- if(Q.frameEMA>18.6||Q.longFrames>=3)setQuality(Q.level+2);
- else if(Q.frameEMA>17.4||Q.longFrames>=2)setQuality(Q.level+1);
+ if(Q.frameEMA>18.2||Q.longFrames>=3)setQuality(Q.level+2);
+ else if(Q.frameEMA>17.1||Q.longFrames>=2)setQuality(Q.level+1);
  else if(Q.frameEMA<16.9&&Q.level>floor){
    if(++Q.goodChecks>=Q.goodNeeded)setQuality(Q.level-1);}
  else Q.goodChecks=0;
@@ -5562,7 +5561,7 @@ function resize(){
  const dprCap=land0?Math.min(Q.dprCap,L.rotated?.9:.98):Q.dprCap;
  /* total pixel budget per level as well as the DPR cap, so big tablets
     and 4K laptops render a sane number of pixels, not a huge canvas */
- const pixCap=[3400000,1000000,820000,680000,540000,430000][Q.level];
+ const pixCap=[3400000,900000,700000,520000,420000,330000][Q.level];
  DPR=Math.max(.72,Math.min(dprCap,window.devicePixelRatio||1,
    Math.sqrt(pixCap/Math.max(1,L.appW*L.appH))));
  const key=[L.vw,L.vh,L.cx,L.cy,L.desired,L.rot,playing,DPR].join("|");
@@ -6208,7 +6207,7 @@ function botThink(p,dt){
     and shooting below still react every frame using the cached foe. */
  if(p.aiThinkT<=0){
   const distMe=G.me?Math.abs(p.x-G.me.x):0;
-  p.aiThinkT=(distMe>1900?.5:distMe>950?.36:.2)*(Q.level>=3?1.9:Q.level>=2?1.55:Q.level>=1?1.3:1); /* staggered, slower on weak phones */
+  p.aiThinkT=(distMe>1900?.5:distMe>950?.36:.2)*(Q.level>=4?2.3:Q.level>=3?1.9:Q.level>=2?1.55:Q.level>=1?1.3:1); /* staggered, slower on weak phones */
   let tx=null,ty=null,alert=false,speedMul=1,track=false,objective=false,travel=0;
   let foe=nearestEnemy(p);
   /* if YOU are in range, you are the target: nearby enemies turn,
@@ -6841,7 +6840,7 @@ function updateWeather(dt){
  if(w.active){
    w.t-=dt;
    if(w.t<=0){w.active=false;w.wind=0;w.next=rand(16,26);updateHUD();}
-   else if(G.particles.length<Q.particleCap&&Math.random()<.75*Q.fxMul+ .1){
+   else if(G.particles.length<Q.particleCap&&Math.random()<.6*Q.fxMul+.03){
      const def=WEATHER_BY_MAP[cfg.map];
      spawnParticle({x:G.me.x+rand(-760,760),y:G.me.y-rand(120,560),
        vx:w.wind*rand(2.2,3.4),vy:rand(24,90),life:rand(.7,1.3),t:0,
@@ -7276,7 +7275,7 @@ function smokePuff(c,x,y,w,alpha){
    smaller around the same centre — same mood, far fewer blended
    pixels. Desktop keeps the full premium glow. */
 function bgGlow(c,col,x,y,w,h){
- const s=Q.level>=4?.42:Q.level>=2?.58:Q.level===1?.78:1;
+ const s=Q.level>=5?.26:Q.level>=4?.34:Q.level>=3?.44:Q.level>=2?.58:Q.level===1?.78:1;
  if(s===1){c.drawImage(glowSprite(col),x,y,w,h);return;}
  const nw=w*s,nh=h*s;
  c.drawImage(glowSprite(col),x+(w-nw)/2,y+(h-nh)/2,nw,nh);
@@ -9653,6 +9652,45 @@ function drawFlagBase(c,f,time){
 }
 const menuPlatCache=[];
 let barrelSprCache=null;
+/* ===== STATIC WORLD TILES (phone smooth pass) =====
+   Ground, map structures, arena-back ruins/patches/rails and every
+   static platform never move, yet they were re-blitted as dozens of
+   large overlapping alpha sprites every frame — the #1 fill-rate cost
+   on phones. They are now baked once per 1240-wide world slice (at
+   0.55x, ~1:1 with device pixels at phone zoom/DPR, so still sharp)
+   and drawn as 1-2 blits. Moving platforms, traps, walls, pickups,
+   fighters and bullets still draw live, so the arena looks the same. */
+const staticTiles=new Map();let staticTileMap=-1;
+const TILE_W=1240,TILE_S=.55;
+function staticTile(map,idx){
+ const key=map+"_"+idx;let t=staticTiles.get(key);if(t)return t;
+ if(staticTileMap!==map){staticTiles.clear();staticTileMap=map;}
+ const x0=idx*TILE_W;
+ t=makeSprite(TILE_W*TILE_S,WORLD.h*TILE_S,g=>{
+  g.scale(TILE_S,TILE_S);g.translate(-x0,0);
+  drawGround(g,x0,TILE_W,map);
+  drawMapStructures(g,map,0,x0-90,x0+TILE_W+90);
+  drawArenaBack(g,featuresFor(map),0,x0-90,x0+TILE_W+90);
+  for(const p of platformsFor(map))
+   if(p.x+p.w>x0-90&&p.x<x0+TILE_W+90)drawPlatform(g,p,map);
+ });
+ if(staticTiles.size>6)staticTiles.delete(staticTiles.keys().next().value);
+ staticTiles.set(key,t);return t;
+}
+function drawStaticTiles(c,vL,vR){
+ const a=Math.max(0,Math.floor(vL/TILE_W)),
+       b=Math.min(4,Math.floor(Math.max(vL,vR-1)/TILE_W));
+ for(let i=a;i<=b;i++)
+  c.drawImage(staticTile(cfg.map,i),i*TILE_W,0,TILE_W,WORLD.h);
+ /* prewarm the remaining slices one per idle warm slice so crossing
+    into a new slice never hitches mid-fight */
+ if(!drawStaticTiles._q){
+  for(let i=0;i<=4;i++)if(!staticTiles.has(cfg.map+"_"+i)){
+   drawStaticTiles._q=1;const m=cfg.map,idx=i;
+   warmLater(()=>{drawStaticTiles._q=0;if(cfg.map===m)staticTile(m,idx);});
+   break;}
+ }
+}
 function draw(time){
  ctx.setTransform(DPR,0,0,DPR,0,0);
  if(!G){
@@ -9662,12 +9700,16 @@ function draw(time){
    const menuMap=cfg.mapChoice>=0?cfg.mapChoice:cfg.map; /* backdrop = chosen arena */
    drawBackground(ctx,pan,WORLD.ground-780,zoom,time,menuMap);
    ctx.translate(-pan,-(WORLD.ground-780));
-   drawGround(ctx,pan,W/zoom,menuMap);
-   drawMapStructures(ctx,menuMap,time,pan-60,pan+W/zoom+60);
    const mf=menuFeatures(menuMap);
-   drawArenaBack(ctx,mf,time,pan-60,pan+W/zoom+60);
-   const menuPlats=menuPlatCache[menuMap]||(menuPlatCache[menuMap]=platformsFor(menuMap));
-   for(const p of menuPlats)if(p.x+p.w>pan-60&&p.x<pan+W/zoom+60)drawPlatform(ctx,p,menuMap);
+   if(Q.level>=1&&menuMap===cfg.map){
+    drawStaticTiles(ctx,pan-60,pan+W/zoom+60);
+   }else{
+    drawGround(ctx,pan,W/zoom,menuMap);
+    drawMapStructures(ctx,menuMap,time,pan-60,pan+W/zoom+60);
+    drawArenaBack(ctx,mf,time,pan-60,pan+W/zoom+60);
+    const menuPlats=menuPlatCache[menuMap]||(menuPlatCache[menuMap]=platformsFor(menuMap));
+    for(const p of menuPlats)if(p.x+p.w>pan-60&&p.x<pan+W/zoom+60)drawPlatform(ctx,p,menuMap);
+   }
    mf.movers.forEach(mv=>drawPlatform(ctx,mv,menuMap));
    drawArenaFront(ctx,mf,time,pan-60,pan+W/zoom+60);
    ctx.restore();return;
@@ -9707,13 +9749,19 @@ function draw(time){
  ctx.save();ctx.scale(zoom,zoom);
  drawBackground(ctx,G.camX,G.camY,zoom,time);
  ctx.translate(-G.camX+shx,-G.camY+shy);
- drawGround(ctx,G.camX,vw);
  const cullX=Q.level>=1?44:90,cullT=Q.level>=1?90:140;
  const vL=G.camX-cullX,vR=G.camX+vw+cullX,vT=G.camY-cullT,vB=G.camY+vh+70;
  const inView=(x,y)=>x>vL&&x<vR&&y>vT&&y<vB;
- drawMapStructures(ctx,cfg.map,time,vL,vR);
- if(G.features)drawArenaBack(ctx,G.features,G.elapsed,vL,vR);
- for(const p of G.platforms)if(p.x+p.w>vL&&p.x<vR&&p.y>vT-40&&p.y<vB)drawPlatform(ctx,p);
+ if(Q.level>=1){ /* baked static world + live movers only */
+  drawStaticTiles(ctx,vL,vR);
+  for(const p of G.platforms)
+   if(p.kind==="moving"&&p.x+p.w>vL&&p.x<vR&&p.y>vT-40&&p.y<vB)drawPlatform(ctx,p);
+ }else{
+  drawGround(ctx,G.camX,vw);
+  drawMapStructures(ctx,cfg.map,time,vL,vR);
+  if(G.features)drawArenaBack(ctx,G.features,G.elapsed,vL,vR);
+  for(const p of G.platforms)if(p.x+p.w>vL&&p.x<vR&&p.y>vT-40&&p.y<vB)drawPlatform(ctx,p);
+ }
  if(G.features)drawArenaFront(ctx,G.features,G.elapsed,vL,vR);
  for(const sh of G.trapShots||[])if(inView(sh.x,sh.y)){
    ctx.fillStyle="#1c1c26";ctx.beginPath();ctx.arc(sh.x,sh.y,13,0,7);ctx.fill();
@@ -9731,8 +9779,8 @@ function draw(time){
  for(const k of G.pickups)if(inView(k.x,k.y))drawPickup(ctx,k,time);
  for(const cn of G.coins||[])if(cn.active&&inView(cn.x,cn.y)){
    const bobY=Math.sin(time*3.2+cn.t)*4;
-   ctx.save();ctx.globalAlpha=.4;
-   ctx.drawImage(glowSprite("255,210,80"),cn.x-30,cn.y-64+bobY,60,60);ctx.restore();
+   if(Q.level<3){ctx.save();ctx.globalAlpha=.4;
+   ctx.drawImage(glowSprite("255,210,80"),cn.x-30,cn.y-64+bobY,60,60);ctx.restore();}
    drawPawCoin(ctx,cn.x,cn.y-34+bobY,17,time,cn.t);}
  for(const d of G.itemDrops||[])if(inView(d.x,d.y)){
    const bobY=Math.sin(time*3.6+d.t*2)*5;
@@ -9741,7 +9789,7 @@ function draw(time){
    drawItemIcon(ctx,d.kind,d.x,d.y+bobY,26,time);
    ctx.fillStyle="rgba(6,10,34,.85)";
    const label=POWERUPS[d.kind].name;
-   ctx.font="900 12px Rubik";const tw=ctx.measureText(label).width+16;
+   ctx.font="900 12px Rubik";const tw=d._tw||(d._tw=ctx.measureText(label).width+16);
    rr(ctx,d.x-tw/2,d.y-52+bobY,tw,19,9);ctx.fill();
    ctx.strokeStyle=POWERUPS[d.kind].col;ctx.lineWidth=1.8;
    rr(ctx,d.x-tw/2,d.y-52+bobY,tw,19,9);ctx.stroke();
@@ -9763,7 +9811,7 @@ function draw(time){
    if(b.x<vL-bCull||b.x>vR+bCull||b.y<vT||b.y>vB)continue;
    const tr=BULLET_TRAIL[b.type],ang=Math.atan2(b.vy,b.vx);
    /* tapered, fading motion trail — drawn as 3 chunked strokes */
-   if(b.trail&&b.trail.length>1){
+   if(b.trail&&b.trail.length>1&&!(Q.level>=4&&(b.type==="rifle"||b.type==="shotgun"))){
      ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
      if(Q.level<3&&(b.type==="plasma"||b.type==="fire"||b.type==="ice"||b.type==="lightning"||b.type==="boomerang"))ctx.globalCompositeOperation="lighter";
      const pts=b.trail,n=pts.length,segN=Q.level>=2?1:landscapePerf?2:3;
@@ -9979,15 +10027,28 @@ function drawMinimap(time){
  if(cfg.mode==="ctf")for(const team of ["blue","red"]){
    const f=G.flags[team];
    c.fillStyle=team==="blue"?"#4da3ff":"#ff5a4e";
-   c.font="900 10px Rubik";c.textAlign="center";
-   c.fillText("⚑",x+f.x*sx,y+f.y*sy-2);}
+   if(Q.level>=3){c.fillRect(x+f.x*sx-1,y+f.y*sy-9,2,9);
+     c.beginPath();c.moveTo(x+f.x*sx+1,y+f.y*sy-9);
+     c.lineTo(x+f.x*sx+8,y+f.y*sy-6);c.lineTo(x+f.x*sx+1,y+f.y*sy-3);
+     c.closePath();c.fill();}
+   else{c.font="900 10px Rubik";c.textAlign="center";
+     c.fillText("⚑",x+f.x*sx,y+f.y*sy-2);}}
  if(G.obj){const O=G.obj;
-   c.font="900 11px Rubik";c.textAlign="center";
+   if(Q.level>=3){ /* gold diamond marker, no emoji text */
+     let ox=O.x,oy=O.y;
+     if(O.kind==="gems"&&O.gems.length){let best=O.gems[0],bd=1e18;
+       for(const g of O.gems){const d=Math.abs(g.x-G.me.x);if(d<bd){bd=d;best=g;}}
+       ox=best.x;oy=best.y;}
+     c.fillStyle="#ffd83d";c.beginPath();
+     c.moveTo(x+ox*sx,y+oy*sy-9);c.lineTo(x+ox*sx+5,y+oy*sy-4);
+     c.lineTo(x+ox*sx,y+oy*sy+1);c.lineTo(x+ox*sx-5,y+oy*sy-4);
+     c.closePath();c.fill();
+   }else{c.font="900 11px Rubik";c.textAlign="center";
    if(O.kind==="crown")c.fillText("👑",x+O.x*sx,y+O.y*sy-2);
    else if(O.kind==="king")c.fillText("🐾",x+O.x*sx,y+O.y*sy-2);
    else if(O.gems.length){let best=O.gems[0],bd=1e18;
      for(const g of O.gems){const d=Math.abs(g.x-G.me.x);if(d<bd){bd=d;best=g;}}
-     c.fillText("💎",x+best.x*sx,y+best.y*sy-2);}}
+     c.fillText("💎",x+best.x*sx,y+best.y*sy-2);}}}
  for(const p of G.players){
    if(!p.alive)continue;
    c.fillStyle=p.isPlayer?"#ffd83d":p.team==="blue"?"#4da3ff":"#ff5a4e";
@@ -12808,7 +12869,7 @@ function frameStep(now,hidden){
    /* sprite bakes only with real frame headroom, in either mode — a bake
       hitch reads as a control hitch, but never warming in landscape left
       first-use bakes to hitch mid-match instead */
-   if(wantDraw&&Q.frameEMA<(Q.level>=1?15.8:17.4))processWarm(1);
+   if(wantDraw&&Q.frameEMA<(Q.level>=4?17.0:Q.level>=1?15.8:17.4))processWarm(1);
    TIME_SCALE=cfg.speed===0?.82:1; /* Slow = calm opponents; player stays real-time */
    /* sim rate by quality: desktop 90Hz, strong phone 75Hz, mid 60Hz,
       weak 50Hz, emergency 45Hz — interpolation keeps motion smooth
