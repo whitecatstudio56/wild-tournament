@@ -935,6 +935,62 @@ body.app-narrow .online-hero{justify-content:space-between}
 body.app-narrow .online-hero-name{flex:1;max-width:none}
 body.app-tiny .online-settings{grid-template-columns:1fr}
 body.app-tiny .online-lobby-actions{grid-template-columns:1fr 1fr}
+/* ===== Fast online (Paw UNO style): Create/Join first, Copy/Share/Ready
+   pinned at the top of the lobby. Motion is transform/opacity only and
+   drops out on low quality / reduced motion before it can cost a frame. */
+.online-top{border-color:rgba(255,216,61,.75);
+ background:linear-gradient(165deg,rgba(20,42,110,.96),rgba(10,20,52,.96));
+ box-shadow:0 6px 0 rgba(0,0,0,.42),0 16px 34px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.14)}
+.online-top .online-actions{grid-template-columns:1fr}
+#onlineCreateBtn{min-height:64px;border-radius:16px}
+#onlineCreateBtn .big{font-size:clamp(20px,calc(var(--appW)*.055),25px)}
+.online-or{display:flex;align-items:center;gap:10px;margin:11px 2px 2px;
+ color:#8fd0ff;font-size:11.5px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase}
+.online-or::before,.online-or::after{content:"";flex:1;height:2px;border-radius:2px;
+ background:linear-gradient(90deg,transparent,rgba(143,208,255,.55),transparent)}
+.online-join .mbtn{min-height:56px;border-radius:14px}
+.online-join .online-input{height:56px}
+#onlineJoinBtn .big{font-size:19px}
+.online-how{display:block;margin:7px auto 0;padding:4px 10px;border:0;background:none;
+ color:#8fd0ff;font:800 12px Rubik,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+.online-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+ border:2px solid rgba(143,208,255,.6);background:rgba(4,10,34,.75);
+ font-size:12px;font-weight:900;letter-spacing:.4px;color:#dbe7ff}
+.online-chip.on{border-color:#37d63a;color:#d8ffd8}
+.online-chip.wait{border-color:#ffd83d;color:#fff3c4}
+.online-code-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.online-code-actions .online-copy{min-height:50px;border-radius:13px;font-size:15px;
+ transition:transform .12s ease,filter .12s ease,opacity .12s ease}
+.online-code-actions .online-copy:active{transform:translateY(2px) scale(.985)}
+.online-code-actions .online-copy:disabled{opacity:.42;filter:grayscale(.6);cursor:default}
+#onlineShareBtn{background:linear-gradient(180deg,#37c978,#1d9e42)}
+#onlineRoomCode.masked{color:#8fa8d8;text-shadow:0 3px 0 rgba(0,0,0,.55);letter-spacing:2px}
+#onlineRoomCode.code-live{animation:codePop .55s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes codePop{from{transform:scale(.72);opacity:.35}to{transform:scale(1);opacity:1}}
+.online-lobby-actions{position:sticky;top:6px;bottom:auto}
+#onlineReadyBtn.pulse:not(:disabled),#onlineStartBtn.pulse:not(:disabled){
+ animation:readyPulse 1.5s ease-in-out infinite alternate}
+@keyframes readyPulse{from{transform:scale(1)}to{transform:scale(1.022)}}
+#scrOnline.on .online-card,#scrOnline.on .online-status{
+ animation:onlineCardIn .42s cubic-bezier(.22,1,.36,1) both}
+#scrOnline.on .online-wrap>*:nth-child(2){animation-delay:.04s}
+#scrOnline.on .online-wrap>*:nth-child(3){animation-delay:.09s}
+#scrOnline.on .online-wrap>*:nth-child(4){animation-delay:.14s}
+#scrOnline.on .online-wrap>*:nth-child(5){animation-delay:.19s}
+#scrOnline.on .online-wrap>*:nth-child(6){animation-delay:.24s}
+@keyframes onlineCardIn{from{opacity:0;transform:translateY(16px) scale(.99)}
+ to{opacity:1;transform:none}}
+.online-status{transition:border-color .25s ease,color .25s ease}
+.mbtn:focus-visible,.online-copy:focus-visible,.online-cycle:focus-visible,
+.online-hero button:focus-visible{outline:3px solid #8fd0ff;outline-offset:2px}
+body.q-low #onlineReadyBtn.pulse,body.q-low #onlineStartBtn.pulse,
+body.q-low #onlineRoomCode.code-live{animation:none}
+body.q-low #scrOnline.on .online-card,body.q-low #scrOnline.on .online-status{
+ animation-duration:.18s}
+@media (prefers-reduced-motion:reduce){
+ #scrOnline.on .online-card,#scrOnline.on .online-status,
+ #onlineReadyBtn.pulse,#onlineStartBtn.pulse,#onlineRoomCode.code-live{animation:none}
+ .online-code-actions .online-copy{transition:none}}
 </style>
 </head>
 <body>
@@ -1003,60 +1059,63 @@ body.app-tiny .online-lobby-actions{grid-template-columns:1fr 1fr}
 
 <section class="screen" id="scrOnline">
   <h2 class="head">🌐 Online Friends</h2>
-  <div class="headsub">Private room • share the code • bots fill empty slots</div>
+  <div class="headsub">Private room • share the invite • bots fill empty slots</div>
   <div class="online-wrap">
     <div class="online-status" id="onlineStatus" role="status" aria-live="polite">Tap Create Room, or enter a friend's code.</div>
 
-    <div class="online-card">
+    <div class="online-card online-top" id="onlineJoinCard">
+      <div class="online-actions">
+        <button type="button" class="mbtn sel" id="onlineCreateBtn">
+          <span class="big">＋ Create Room</span><span class="hint">Get a WILD code — share the invite</span>
+        </button>
+      </div>
+      <div class="online-or">or join a friend</div>
+      <div class="online-join">
+        <input class="online-input" id="onlineCodeInput" maxlength="40" autocomplete="off"
+               autocapitalize="characters" spellcheck="false" placeholder="WILD-1234"
+               aria-label="Room code">
+        <button type="button" class="mbtn sel" id="onlineJoinBtn"><span class="big">Join ▶</span></button>
+      </div>
+      <div class="online-note">Paste a code or a whole invite — joining is automatic. Same desktop? Another tab joins as its own player, and the away fighter is AI-covered 🤖 until you switch back.</div>
+      <button type="button" class="online-how" id="onlineHowBtn">How does online work?</button>
+    </div>
+
+    <div class="online-card" id="onlineProfileCard">
       <h3>Your Fighter</h3>
       <div class="online-profile">
         <input class="online-input" id="onlineName" maxlength="16" autocomplete="nickname"
-               placeholder="Your name" aria-label="Your online name">
+               placeholder="Your name (optional)" aria-label="Your online name">
         <div class="online-hero" aria-label="Choose your animal">
           <button type="button" id="onlineHeroPrev" aria-label="Previous animal">◀</button>
           <div class="online-hero-name" id="onlineHeroName">White Cat</div>
           <button type="button" id="onlineHeroNext" aria-label="Next animal">▶</button>
         </div>
       </div>
-    </div>
-
-    <div class="online-card" id="onlineJoinCard">
-      <h3>Private Room</h3>
-      <div class="online-actions">
-        <button type="button" class="mbtn sel" id="onlineCreateBtn">
-          <span class="big">＋ Create Room</span><span class="hint">Get a WILD code</span>
-        </button>
-        <button type="button" class="mbtn" id="onlineHowBtn">
-          <span class="big">How?</span><span class="hint">Host shares code</span>
-        </button>
-      </div>
-      <div class="online-join">
-        <input class="online-input" id="onlineCodeInput" maxlength="9" autocomplete="off"
-               autocapitalize="characters" spellcheck="false" placeholder="WILD-1234"
-               aria-label="Room code">
-        <button type="button" class="mbtn sel" id="onlineJoinBtn"><span class="big">Join ▶</span></button>
-      </div>
-      <div class="online-note">Friends open Online, type the code, tap Ready. Host starts. Same desktop? Another tab joins as its own player — the away fighter is AI-covered 🤖 until you switch back.</div>
+      <div class="online-note">No need to pick before joining — friends get a random animal automatically and can change it in the lobby.</div>
     </div>
 
     <div class="online-card online-hidden" id="onlineRoomCard">
       <div class="online-code-row">
         <span class="online-code-label">Room Code</span>
         <span id="onlineRoomCode">WILD----</span>
-        <button type="button" class="online-copy" id="onlineCopyBtn">Copy</button>
+        <span class="online-chip wait" id="onlineConnChip">⟳ Connecting…</span>
+      </div>
+      <div class="online-code-actions">
+        <button type="button" class="online-copy" id="onlineCopyBtn">📋 Copy Code</button>
+        <button type="button" class="online-copy" id="onlineShareBtn">📨 Share Invite</button>
       </div>
       <div class="online-note" id="onlineRoomNote">Waiting for friends…</div>
-    </div>
-
-    <div class="online-card online-hidden" id="onlineLobbyCard">
-      <h3>Lobby</h3>
-      <div id="onlineLobbyList"></div>
     </div>
 
     <div class="online-lobby-actions online-hidden" id="onlineLobbyActions">
       <button type="button" class="mbtn" id="onlineTeamBtn"><span class="big">⇄ Team</span><span class="hint">Blue / Red</span></button>
       <button type="button" class="mbtn" id="onlineReadyBtn"><span class="big">✓ Ready</span><span class="hint">Tap when ready</span></button>
       <button type="button" class="mbtn sel" id="onlineStartBtn"><span class="big">Start ▶</span><span class="hint">Host only</span></button>
+    </div>
+
+    <div class="online-card online-hidden" id="onlineLobbyCard">
+      <h3>Lobby</h3>
+      <div id="onlineLobbyList"></div>
     </div>
 
     <div class="online-card online-hidden" id="onlineSettingsCard">
@@ -3298,7 +3357,7 @@ $("helpText").innerHTML=
  "You always start with the <b>basic bullets</b>: 🔫 <b>Rifle Bullets</b> (unlimited) and 💥 <b>Shotgun Pellets</b> — switch between them freely, and ammo boxes refill shotgun shells.<br>"+
  "The <b>strong bullets</b> are locked (🔒) at the start: 🔵 <b>Plasma Bolts</b>, 🚀 <b>Rockets</b>, ❄️ <b>Ice Bullets</b>, 🔥 <b>Fire Bullets</b>, ⚡ <b>Lightning Bolts</b>, 🔴 <b>Laser Beams</b>, 💣 <b>Bounce Grenades</b> and ⭐ <b>Boomerang Stars</b>. They glow at special spots on the platforms — run over one to <b>collect and unlock</b> it, and it equips automatically. Strong ammo is limited: when it runs out, that bullet locks again until you collect it again. Collected spots glow again after a short wait. Rockets explode, ice slows enemies down, and fire keeps burning. Lightning chains to nearby enemies, the laser hits instantly from far away, grenades bounce and then explode, and the boomerang star flies out and curves back to you — it can hit on the way out and on the way back!</p>"+
  "<p><span class='pix'>🏆 Choosing How to Win</span><br>In <b>Step 3: Game Settings</b>, the first setting at the top chooses the winning score with <b>◀ ▶</b>. In <b>Capture the Flag</b> it is <b>⚑ Flags to Win</b> (1–10, starts at 2): the first team to capture that many flags wins, and the top of the screen shows ⚑ captured / chosen — choose 5 and it shows <b>⚑ 0/5</b>. In <b>Deathmatch</b>, <b>Team Deathmatch</b> and <b>Survive</b> it is <b>🏆 Points to Win</b>. Your choice is remembered for the next match.</p>"+
- "<p><span class='pix'>🌐 Online Friends</span><br>Tap <b>Online Friends</b>: host creates a room and shares the <b>WILD code</b>; friends join with the code, tap <b>Ready</b>, and the host starts. Bots fill empty slots, names show above fighters, and the same joystick/FIRE controls work online. <b>Same desktop, two tabs?</b> Each tab is its own player — create in one tab, join with the code in the other. The match keeps running when you switch tabs, and the away fighter is AI-covered 🤖 until you switch back.</p>"+
+ "<p><span class='pix'>🌐 Online Friends</span><br>Tap <b>Online Friends</b>: host taps <b>Create Room</b>, waits for <b>● Online</b>, then <b>Share Invite</b>. Friends tap the invite — or enter the <b>WILD code</b> — get a random animal, tap <b>Ready</b>, and the host starts. Bots fill empty slots, names show above fighters, and the same joystick/FIRE controls work online. Slow network? It keeps connecting and rejoins your seat by itself. <b>Same desktop, two tabs?</b> Each tab is its own player — create in one tab, join with the code in the other. The match keeps running when you switch tabs, and the away fighter is AI-covered 🤖 until you switch back.</p>"+
  MODES.map(m=>"<p><span class='pix'>"+m.name+"</span><br>"+m.desc+"</p>").join("")+
  "<p><span class='pix'>Pickups</span><br>✚ medkit restores health, shield gives armor, ammo box refills basic bullets. Glowing orbs are strong bullets — collect them! Red barrels explode — shoot them from far away!</p>"+
  "<p><span class='pix'>⚠️ Traps, Broken Walls &amp; Fun Stuff</span><br>Every arena is <b>medium-sized and open</b>, with <b>broken ruins</b> and <b>cracked walls</b> (💥 sign) you can <b>shoot through</b> — cracks grow as they take damage, then they break open a shortcut and rebuild later. Watch for the <b>⚠️ warning signs</b>: each map has its own traps — ice spikes, thorn vines, swinging logs, falling coconuts, lava jets, electric fences, a pirate cannon and more. Traps hurt <b>both teams the same</b>, and bots try to jump clear too. Bounce on <b>spring pads</b>, zoom on <b>speed pads</b>, ride the <b>moving platforms</b>, and grab <b>❓ mystery boxes</b> for a surprise magic gift! Wild Tournament items: <b>🫐 Wild Berry</b> grows you giant with a shield and stronger bullets, <b>⭐ Golden Paw Star</b> makes you invincible and sparkly, <b>🌼 Ember Flower</b> sets your bullets on fire, <b>🪶 Sky Feather</b> lets you glide, plus invisibility, a shield bubble, double bullets, a pickup magnet, freezing nearby enemies, transforming into another animal, super speed, health, armor, a strong bullet, <b>🍄 Mini Shrink</b> (enemies go tiny), <b>⏰ Time Paw</b> (enemies in slow motion), <b>🌧️ Coin Rain</b>, <b>👥 Clone Decoy</b> (enemies chase your clone), <b>🚀 Rocket Boots</b> (super jumps) and <b>🌙 Moon Hop</b> (floaty gravity). Mystery boxes are now <b>all over every arena</b> — ground, platforms and high spots. Jump and bonk a <b>? Paw Block</b> from below to pop out an item, and collect <b>🐾 Paw Coins</b> — every 10 coins earn a point! Every gift is timed, shows above your fighter, and both teams can grab them.</p>";
@@ -8690,7 +8749,16 @@ const NET={
  visibleAt:0,snapGapEMA:55,lastPingAt:0,reconnectAt:0,profileTouched:false,
  actionSeq:0,pendingAction:null,aimDir:0,snaps:[],snapSeq:0,
  lastBannerSeq:0,predX:0,bulletMap:new Map(),nextBulletId:1,
- hostPaused:false,lastHudAt:0,statusText:"",statusKind:""
+ hostPaused:false,lastHudAt:0,statusText:"",statusKind:"",
+ /* fast-online transports (Paw UNO pattern): local tab channel +
+    PeerJS/WebRTC + backup MQTT relay race in parallel, first wins */
+ transport:null,peerState:null,localChan:null,joinSeq:0,joinTimers:[],
+ joinFailed:false,lastJoinCode:"",hostRegStartedAt:0,hostRegTimer:0,
+ hostLocalTimer:0,lastBrokerTry:0,relayClients:[],relayRole:null,
+ relayCode:"",relaySeq:0,relaySeen:{},relayConn:null,relayBroker:null,
+ relayHelloAt:0,prewarmClients:[],prewarmTimer:0,prePeer:null,
+ prePeerOpen:false,queue:[],lastMsgAt:0,lastSnapSeqRecv:0,
+ wasReconnecting:false,_renderSig:"",_codeShown:false
 };
 NET.token=TAB.sessionId; /* this tab's own identity — never shared */
 NET.myId=NET.token;NET.myHero=cfg.hero;NET.settings.speed=cfg.speed;
@@ -8707,10 +8775,18 @@ function netRoomCode(){
  return "WILD-"+s;
 }
 function netNormalizeCode(v){
- const s=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ /* forgiving: "wild-ab12", "AB12", " wild - ab12 ", a pasted invite
+    link (#room=WILD-AB12) or the whole share text all mean one room */
+ const raw=String(v||"").toUpperCase();
+ const m=/WILD[^A-Z0-9]{0,3}([A-Z0-9]{4})\b/.exec(raw);
+ if(m)return "WILD-"+m[1];
+ const s=raw.replace(/[^A-Z0-9]/g,"");
  const body=s.startsWith("WILD")?s.slice(4):s;
  return body.length===4?"WILD-"+body:"";
 }
+function netSSGet(k){try{return sessionStorage.getItem(k);}catch(e){return null;}}
+function netSSSet(k,v){try{if(v==null)sessionStorage.removeItem(k);
+ else sessionStorage.setItem(k,v);}catch(e){}}
 function netPeerId(code){return "wild-tournament-"+code.toLowerCase();}
 function netSanitizeSettings(s){
  const d={mode:"ctf",map:2,players:10,flags:2,frags:8,time:3,diff:0,speed:0};
@@ -8781,9 +8857,31 @@ function netBuildSettings(){
   row.append(prev,lab,next);wrap.appendChild(row);
  });
 }
+function netHostIsOnline(){
+ return NET.peerState==="online"||netRelaySubscribedAny();
+}
+function netCodeVisible(){
+ /* Paw UNO rule: the host code stays masked until the room is really
+    reachable (● Online) so nobody shares a code friends cannot join.
+    A same-device-only room (no internet) shows it for tab joins. */
+ return NET.role!=="host"||netHostIsOnline()||NET.peerState==="local";
+}
+function netConnChip(){
+ if(NET.role==="host"){
+  if(netHostIsOnline())return["● Online","on"];
+  if(NET.peerState==="local")return["🖥 Same-device",""];
+  return["⟳ Connecting…","wait"];
+ }
+ if(NET.role==="guest"){
+  if(NET.connecting)return["⟳ Connecting…","wait"];
+  if(NET.transport==="local")return["🖥 Same-device","on"];
+  if(NET.transport)return["● Online","on"];
+ }
+ return["⟳ Connecting…","wait"];
+}
 function netRenderOnline(){
  netBuildSettings();
- const inRoom=!!NET.role;
+ const inRoom=NET.role==="host"||(NET.role==="guest"&&NET.everConnected);
  $("scrOnline").classList.toggle("in-room",inRoom);
  $("onlineJoinCard").classList.toggle("online-hidden",inRoom);
  $("onlineRoomCard").classList.toggle("online-hidden",!inRoom);
@@ -8792,70 +8890,105 @@ function netRenderOnline(){
  $("onlineLobbyActions").classList.toggle("online-hidden",!inRoom);
  $("onlineLeaveBtn").classList.toggle("online-hidden",!inRoom);
  $("onlineBackBtn").classList.toggle("online-hidden",inRoom);
- $("onlineRoomCode").textContent=NET.room||"WILD----";
+ const visible=netCodeVisible();
+ const codeEl=$("onlineRoomCode");
+ codeEl.textContent=visible?(NET.room||"WILD----"):"WILD-••••";
+ codeEl.classList.toggle("masked",!visible);
+ if(visible&&NET.room&&!NET._codeShown){NET._codeShown=true;
+  codeEl.classList.remove("code-live");void codeEl.offsetWidth;
+  codeEl.classList.add("code-live");}
+ if(!NET.room)NET._codeShown=false;
+ const chip=netConnChip(),chipEl=$("onlineConnChip");
+ chipEl.textContent=chip[0];
+ chipEl.className="online-chip"+(chip[1]?" "+chip[1]:"");
+ $("onlineCopyBtn").disabled=!visible||!NET.room;
+ $("onlineShareBtn").disabled=!visible||!NET.room;
  $("onlineHeroName").textContent=HEROES[NET.myHero].name;
  const nameEl=$("onlineName");
  if(document.activeElement!==nameEl&&NET.myName)nameEl.value=NET.myName;
  const humans=netConnectedHumans().length;
  const empty=Math.max(0,NET.settings.players-NET.players.length);
  $("onlineRoomNote").textContent=NET.role==="host"
-   ?"Share this code with friends. You are the host."
-   :NET.role==="guest"?"Connected to host. Tap Ready when you are set.":"";
+   ?(netHostIsOnline()
+     ?"🌐 Online ready — Share Invite or send the code. Friends anywhere, or another tab here, can join."
+     :NET.peerState==="local"
+      ?"🖥 Same-device room — open Wild Tournament in another tab here and join with this code. It goes online automatically when internet returns."
+      :"⏳ Registering room online… wait for ● Online, do not share the code yet. Keep this screen open.")
+   :NET.role==="guest"
+    ?(NET.transport==="local"?"🖥 Joined from this device (same-device tab). Tap Ready when you are set."
+      :"🌐 Joined online. Tap Ready when you are set.")
+    :"";
  $("onlineSettingsTitle").textContent=NET.role==="host"?"Host Settings":"Match Settings";
  $("onlineBotsNote").textContent=humans+" friend"+(humans===1?"":"s")+" in room • "+
    empty+" bot"+(empty===1?"":"s")+" fill empty slots • "+
    (NET.settings.players/2)+"v"+(NET.settings.players/2);
- NET_SETTING_DEFS.forEach(def=>{
-  const val=$("onlineSet-"+def.key);if(val)val.textContent=netSettingValue(def.key);
- });
- document.querySelectorAll(".online-cycle").forEach(b=>{
-  b.disabled=NET.role!=="host"||NET.inMatch;});
- const list=$("onlineLobbyList");list.innerHTML="";
- NET.players.forEach(p=>{
-  const row=document.createElement("div");
-  row.className="online-player "+(p.team==="red"?"red":"blue");
-  const dot=document.createElement("span");dot.className="online-dot";
-  const name=document.createElement("div");name.className="online-pname";
-  name.textContent=p.name+(p.id===NET.myId?" (You)":"");
-  const small=document.createElement("small");
-  small.textContent=HEROES[clamp(p.hero||0,0,HEROES.length-1)].name+" • "+
-    (p.team==="red"?"Red Team":"Blue Team");
-  name.appendChild(small);
-  const badge=document.createElement("span");
-  badge.className="online-badge"+(!p.connected?" off":p.host?" host":p.ready?" ready":"");
-  badge.textContent=!p.connected?"OFFLINE":p.host?"HOST":p.ready?"READY":"WAITING";
-  row.append(dot,name,badge);list.appendChild(row);
- });
- const me=netMyPlayer();
- const otherTeam=me&&me.team==="blue"?"red":"blue";
- $("onlineTeamBtn").disabled=!me||NET.inMatch||
-   netTeamCount(otherTeam)>=NET.settings.players/2;
- $("onlineTeamBtn").querySelector(".hint").textContent=me?
-   (me.team==="blue"?"You: Blue":"You: Red"):"Blue / Red";
- const readyBtn=$("onlineReadyBtn");
- if(NET.role==="host"){
-  readyBtn.disabled=true;
-  readyBtn.querySelector(".big").textContent="✓ Host Ready";
-  readyBtn.querySelector(".hint").textContent="Waiting for friends";
- }else{
-  readyBtn.disabled=NET.role!=="guest"||NET.inMatch;
-  readyBtn.querySelector(".big").textContent=NET.myReady?"✓ Ready!":"✓ Ready";
-  readyBtn.querySelector(".hint").textContent=NET.myReady?"Tap to unready":"Tap when ready";
-  readyBtn.classList.toggle("sel",NET.myReady);
+ /* lobby list + settings only rebuild when something actually changed,
+    so status/chip updates never cost layout work */
+ const sig=JSON.stringify([NET.role,NET.settings,NET.players,NET.myReady,
+   NET.inMatch,NET.connecting]);
+ if(sig!==NET._renderSig){
+  NET._renderSig=sig;
+  NET_SETTING_DEFS.forEach(def=>{
+   const val=$("onlineSet-"+def.key);if(val)val.textContent=netSettingValue(def.key);
+  });
+  document.querySelectorAll(".online-cycle").forEach(b=>{
+   b.disabled=NET.role!=="host"||NET.inMatch;});
+  const list=$("onlineLobbyList");list.innerHTML="";
+  NET.players.forEach(pl=>{
+   const row=document.createElement("div");
+   row.className="online-player "+(pl.team==="red"?"red":"blue");
+   const dot=document.createElement("span");dot.className="online-dot";
+   const name=document.createElement("div");name.className="online-pname";
+   name.textContent=pl.name+(pl.id===NET.myId?" (You)":"");
+   const small=document.createElement("small");
+   small.textContent=HEROES[clamp(pl.hero||0,0,HEROES.length-1)].name+" • "+
+     (pl.team==="red"?"Red Team":"Blue Team");
+   name.appendChild(small);
+   const badge=document.createElement("span");
+   badge.className="online-badge"+(!pl.connected?" off":pl.host?" host":pl.ready?" ready":"");
+   badge.textContent=!pl.connected?"OFFLINE":pl.host?"HOST":pl.ready?"READY":"WAITING";
+   row.append(dot,name,badge);list.appendChild(row);
+  });
+  const me=netMyPlayer();
+  const otherTeam=me&&me.team==="blue"?"red":"blue";
+  $("onlineTeamBtn").disabled=!me||NET.inMatch||
+    netTeamCount(otherTeam)>=NET.settings.players/2;
+  $("onlineTeamBtn").querySelector(".hint").textContent=me?
+    (me.team==="blue"?"You: Blue":"You: Red"):"Blue / Red";
+  const readyBtn=$("onlineReadyBtn");
+  if(NET.role==="host"){
+   readyBtn.disabled=true;readyBtn.classList.remove("pulse","sel");
+   readyBtn.querySelector(".big").textContent="✓ Host Ready";
+   readyBtn.querySelector(".hint").textContent="Waiting for friends";
+  }else{
+   readyBtn.disabled=NET.role!=="guest"||NET.inMatch;
+   readyBtn.querySelector(".big").textContent=NET.myReady?"✓ Ready!":"✓ Ready";
+   readyBtn.querySelector(".hint").textContent=NET.myReady?"Tap to unready":"Tap when ready";
+   readyBtn.classList.toggle("sel",NET.myReady);
+   readyBtn.classList.toggle("pulse",NET.role==="guest"&&!NET.myReady&&!NET.inMatch);
+  }
+  const startBtn=$("onlineStartBtn");
+  if(NET.role==="host"){
+   const waiting=NET.players.some(pl=>pl.connected&&!pl.host&&!pl.ready);
+   startBtn.disabled=NET.inMatch||waiting;
+   startBtn.querySelector(".big").textContent="Start ▶";
+   startBtn.querySelector(".hint").textContent=waiting?"Friends not ready":"Bots fill empty slots";
+   startBtn.classList.toggle("pulse",!startBtn.disabled&&humans>1);
+  }else{
+   startBtn.disabled=true;startBtn.classList.remove("pulse");
+   startBtn.querySelector(".big").textContent="Waiting…";
+   startBtn.querySelector(".hint").textContent="Host starts";
+  }
  }
- const startBtn=$("onlineStartBtn");
- if(NET.role==="host"){
-  const waiting=NET.players.some(p=>p.connected&&!p.host&&!p.ready);
-  startBtn.disabled=NET.inMatch||waiting||NET.connecting;
-  startBtn.querySelector(".big").textContent="Start ▶";
-  startBtn.querySelector(".hint").textContent=waiting?"Friends not ready":"Bots fill empty slots";
- }else{
-  startBtn.disabled=true;
-  startBtn.querySelector(".big").textContent="Waiting…";
-  startBtn.querySelector(".hint").textContent="Host starts";
- }
- $("onlineCreateBtn").disabled=NET.connecting;
- $("onlineJoinBtn").disabled=NET.connecting;
+ /* Create/Join always show what is happening; no double-tap races */
+ const createBtn=$("onlineCreateBtn"),joinBtn=$("onlineJoinBtn");
+ createBtn.disabled=!!NET.role||NET.connecting;
+ createBtn.querySelector(".big").textContent=
+   NET.role==="host"?"✓ Room Created":"＋ Create Room";
+ joinBtn.disabled=NET.connecting||NET.role==="host"||
+   (NET.role==="guest"&&NET.everConnected);
+ joinBtn.querySelector(".big").textContent=NET.connecting?"⟳ Connecting…"
+   :NET.joinFailed?"↻ Try Again":"Join ▶";
  if(NET.statusText)netSetStatus(NET.statusText,NET.statusKind);
 }
 function loadPeerLib(){
@@ -8875,31 +9008,526 @@ function loadPeerLib(){
  });
  return NET.libPromise;
 }
+/* ================= FAST ONLINE TRANSPORTS (Paw UNO pattern) =================
+   Three transports, one room-code flow, raced in PARALLEL from the tap:
+   - Same device, any tab: BroadcastChannel between tabs (instant, works
+     with no internet at all).
+   - Remote friends: PeerJS/WebRTC (STUN + TURN for carrier NAT).
+   - Backup relay: MQTT over secure WebSocket to several public brokers.
+     WebRTC often never opens on carrier NAT even though the host
+     registered fine; whichever broker both sides reach carries the
+     game, envelope ids dedupe the copies. Snapshots/inputs ride QoS0
+     (the next one is 50ms behind), lobby/hello ride QoS1, and after the
+     hello race each side publishes only on the broker that answered,
+     so relay traffic stays light.
+   A host listens on ALL THREE, so one tab + a remote phone share a room.
+   The guest seat is keyed by this tab's token, so the first hello wins
+   and late duplicates can never flip a working connection. */
+const NET_PEER_OPTS={debug:0,pingInterval:5000,config:{iceCandidatePoolSize:4,
+ iceServers:[
+  {urls:"stun:stun.l.google.com:19302"},
+  {urls:"stun:stun1.l.google.com:19302"},
+  {urls:"stun:stun2.l.google.com:19302"},
+  {urls:"stun:stun.cloudflare.com:3478"},
+  {urls:"turn:0.peerjs.com:3478",username:"peerjs",credential:"peerjsp"},
+  {urls:"turn:eu-0.turn.peerjs.com:3478",username:"peerjs",credential:"peerjsp"},
+  {urls:"turn:us-0.turn.peerjs.com:3478",username:"peerjs",credential:"peerjsp"},
+  {urls:"turn:openrelay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"},
+  {urls:"turns:openrelay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"}
+ ]}};
+const NET_RELAY_BROKERS=[
+ "wss://broker.emqx.io:8084/mqtt",
+ "wss://broker.hivemq.com:8884/mqtt",
+ "wss://test.mosquitto.org:8081/mqtt",
+ "wss://mqtt.eclipseprojects.io:443/mqtt"
+];
+function netRelayBrokers(){
+ try{
+  if(window.WILD_RELAY_BROKERS&&window.WILD_RELAY_BROKERS.length)
+   return window.WILD_RELAY_BROKERS.slice();
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
+   const m=/[?&]relay=([^&]+)/.exec(location.search||"");
+   if(m)return[decodeURIComponent(m[1])];
+  }
+ }catch(e){}
+ return NET_RELAY_BROKERS.slice();
+}
+function netRelayTopic(code,dir,id){
+ return "wildtournament/v1/"+String(code||"").toLowerCase()+"/"+dir+(id?"/"+id:"");
+}
+function mqttPacket(type,body){
+ const out=[type];let len=body.length;
+ do{let b=len%128;len=Math.floor(len/128);if(len>0)b|=128;out.push(b);}while(len>0);
+ return new Uint8Array(out.concat(body));
+}
+function mqttStr(str){
+ const bytes=new TextEncoder().encode(str);
+ return[bytes.length>>8,bytes.length&255].concat(Array.from(bytes));
+}
+/* hand-rolled MQTT 3.1.1 client: keeps the file self-contained */
+function mqttClient(url,subTopic,onMsg,onState){
+ const c={url,ws:null,connected:false,subscribed:false,
+  subTopic:subTopic||null,dead:false,buf:[],pid:0,queue:[],retry:0,timers:[]};
+ function later(fn,ms){const id=setTimeout(fn,ms);c.timers.push(id);return id;}
+ function sendRaw(bytes){
+  if(c.ws&&c.ws.readyState===1){try{c.ws.send(bytes);return true;}catch(e){}}
+  return false;
+ }
+ function publishNow(topic,payload,qos){
+  c.pid=(c.pid%60000)+1;
+  const head=mqttStr(topic);
+  const body=qos>0?head.concat([c.pid>>8,c.pid&255],
+    Array.from(new TextEncoder().encode(payload)))
+   :head.concat(Array.from(new TextEncoder().encode(payload)));
+  return sendRaw(mqttPacket(qos>0?0x32:0x30,body));
+ }
+ c.publish=function(topic,payload,qos){
+  if(c.dead)return false;
+  if(c.connected)return publishNow(topic,payload,qos);
+  if(!qos)return false; /* snapshots/inputs: never queue stale frames */
+  if(c.queue.length>=40)c.queue.shift();
+  c.queue.push({topic,payload,qos});
+  return false;
+ };
+ c.subscribe=function(topic){
+  c.subTopic=topic;c.subscribed=false;
+  if(c.connected&&topic){
+   c.pid=(c.pid%60000)+1;
+   sendRaw(mqttPacket(0x82,[c.pid>>8,c.pid&255].concat(mqttStr(topic),[1])));
+  }
+ };
+ function flushQueue(){
+  const q=c.queue;c.queue=[];
+  q.forEach(m=>publishNow(m.topic,m.payload,m.qos));
+ }
+ function handlePacket(type,body){
+  if(type===2){ /* CONNACK */
+   if(body.length>=2&&body[1]===0){
+    c.connected=true;c.retry=0;
+    if(c.subTopic)c.subscribe(c.subTopic);
+    flushQueue();onState();
+   }else if(c.ws)try{c.ws.close();}catch(e){}
+  }else if(type===3){ /* PUBLISH */
+   if(body.length<2)return;
+   const tl=(body[0]<<8)|body[1];let off=2+tl;
+   const topic=new TextDecoder().decode(new Uint8Array(body.slice(2,off)));
+   const qos=(body._flags>>1)&3;
+   if(qos>0){
+    if(body.length<off+2)return;
+    const pid=(body[off]<<8)|body[off+1];off+=2;
+    sendRaw(mqttPacket(0x40,[pid>>8,pid&255])); /* PUBACK */
+   }
+   const payload=new TextDecoder().decode(new Uint8Array(body.slice(off)));
+   onMsg(payload,topic,c);
+  }else if(type===9){ /* SUBACK: subscription live on this broker */
+   c.subscribed=true;onState();
+  }
+ }
+ function feed(bytes){
+  c.buf=c.buf.concat(Array.from(bytes));
+  for(;;){
+   if(c.buf.length<2)return;
+   let mult=1,len=0,idx=1,digit;
+   do{
+    if(idx>=c.buf.length)return;
+    digit=c.buf[idx++];len+=(digit&127)*mult;mult*=128;
+    if(idx>5){c.buf=[];return;}
+   }while(digit&128);
+   if(c.buf.length<idx+len)return;
+   const first=c.buf[0],body=c.buf.slice(idx,idx+len);
+   body._flags=first&15;
+   c.buf=c.buf.slice(idx+len);
+   handlePacket(first>>4,body);
+  }
+ }
+ function connect(){
+  if(c.dead)return;
+  let ws;
+  try{ws=new WebSocket(url,"mqtt");}catch(e){schedule();return;}
+  c.ws=ws;ws.binaryType="arraybuffer";
+  let opened=false;
+  const watchdog=later(()=>{if(!opened&&!c.dead)try{ws.close();}catch(e){}},6000);
+  ws.onopen=function(){
+   opened=true;clearTimeout(watchdog);
+   const cid="wild-"+Math.random().toString(36).slice(2,12);
+   const body=[0,4,77,81,84,84,4,2,0,30].concat(mqttStr(cid));
+   sendRaw(mqttPacket(0x10,body)); /* CONNECT, clean session, ka 30s */
+  };
+  ws.onmessage=function(e){
+   if(e.data instanceof ArrayBuffer)feed(new Uint8Array(e.data));
+   else if(e.data&&e.data.arrayBuffer)
+    e.data.arrayBuffer().then(b=>feed(new Uint8Array(b)));
+  };
+  ws.onclose=function(){
+   const was=c.connected;c.connected=false;c.subscribed=false;c.buf=[];
+   if(c.ws===ws)c.ws=null;
+   if(was)onState();
+   schedule();
+  };
+  ws.onerror=function(){try{ws.close();}catch(e){}};
+ }
+ function schedule(){
+  if(c.dead)return;
+  c.retry++;
+  const delay=Math.min(15000,600*Math.pow(1.7,Math.min(c.retry-1,7)))+
+   Math.random()*400;
+  later(connect,delay);
+ }
+ (function pingLoop(){
+  later(()=>{if(c.dead)return;
+   if(c.connected)sendRaw(mqttPacket(0xC0,[]));
+   pingLoop();},18000);
+ })();
+ c.close=function(){
+  c.dead=true;c.connected=false;
+  c.timers.forEach(clearTimeout);c.timers=[];
+  if(c.ws){try{c.ws.onclose=null;c.ws.close();}catch(e){}c.ws=null;}
+ };
+ connect();
+ return c;
+}
+function netRelayAnyConnected(){
+ return NET.relayClients.some(c=>c.connected);
+}
+function netRelaySubscribedAny(){
+ return NET.relayClients.some(c=>c.connected&&c.subscribed);
+}
+function netRelayDedupe(mid){
+ if(!mid)return false;
+ if(NET.relaySeen[mid])return true;
+ NET.relaySeen[mid]=Date.now();
+ const keys=Object.keys(NET.relaySeen);
+ if(keys.length>600)keys.slice(0,keys.length-450)
+  .forEach(k=>delete NET.relaySeen[k]);
+ return false;
+}
+function netRelayPublish(topic,obj,qos,onlyClient){
+ const payload=JSON.stringify(obj);
+ const clients=onlyClient&&onlyClient.connected&&!onlyClient.dead
+  ?[onlyClient]:NET.relayClients;
+ clients.forEach(c=>c.publish(topic,payload,qos));
+}
+function netRelaySendToGuest(token,obj,broker){
+ netRelayPublish(netRelayTopic(NET.room,"to-guest",token),
+  {mid:NET.token+"-"+(++NET.relaySeq),payload:obj},
+  obj.t==="snap"?0:1,broker);
+}
+function netRelaySendToHost(obj){
+ netRelayPublish(netRelayTopic(NET.relayCode||NET.room,"to-host"),
+  {mid:NET.token+"-"+(++NET.relaySeq),from:NET.token,payload:obj},
+  obj.t==="input"||obj.t==="ping"?0:1,NET.relayBroker);
+}
+function netRelayHostConn(token,broker){
+ const conn={_kind:"relay",_token:token,_broker:broker||null,_closed:false,
+  _lastSnapAt:0,
+  send:function(obj){netRelaySendToGuest(token,obj,conn._broker);},
+  close:function(){conn._closed=true;}};
+ Object.defineProperty(conn,"open",{get:function(){
+  return !conn._closed&&netRelayAnyConnected();}});
+ return conn;
+}
+function netMakeRelayGuestConn(){
+ const conn={_kind:"relay",_token:NET.token,
+  send:function(obj){netRelaySendToHost(obj);},
+  close:function(){netCloseRelay();}};
+ Object.defineProperty(conn,"open",{get:function(){
+  return netRelayAnyConnected();}});
+ return conn;
+}
+function netRelayOnMsg(payloadStr,topic,client){
+ if(!NET.relayRole)return;
+ const want=NET.relayRole==="host"
+  ?netRelayTopic(NET.relayCode,"to-host")
+  :netRelayTopic(NET.relayCode,"to-guest",NET.token);
+ if(topic&&topic!==want)return; /* stale subscription, old room */
+ let env;try{env=JSON.parse(payloadStr);}catch(e){return;}
+ if(!env||!env.payload||netRelayDedupe(env.mid))return;
+ const data=env.payload;
+ if(NET.relayRole==="host"&&NET.role==="host"){
+  const from=String(env.from||"").slice(0,32);
+  if(!from)return;
+  let conn=NET.conns.get(from);
+  if(!conn||conn._kind!=="relay")conn=netRelayHostConn(from,client);
+  else conn._broker=client; /* publish back on the broker that works */
+  netHostMessage(conn,data);
+ }else if(NET.relayRole==="guest"&&NET.role==="guest"){
+  NET.relayBroker=client;
+  netGuestMessage(data,"relay",NET.relayConn);
+ }
+}
+function netRelayOnState(){
+ if(NET.role==="host"){
+  if(netHostIsOnline()&&NET.state==="lobby"&&!NET._onlineAnnounced){
+   NET._onlineAnnounced=true;
+   netSetStatus("Room ready! Share code "+NET.room+" with friends.","good");
+  }
+  netRenderOnline();
+ }
+ if(NET.relayRole==="guest"&&NET.connecting&&netRelayAnyConnected())
+  netRelayHello();
+ if(NET.role==="guest"&&NET.transport==="relay"&&netRelayAnyConnected()&&
+    NET.queue.length)setTimeout(netFlushQueue,90);
+}
+function netStartRelay(role,code){
+ if(NET.relayRole===role&&NET.relayCode===code&&
+    NET.relayClients.some(c=>!c.dead))return;
+ netCloseRelay();
+ NET.relayRole=role;NET.relayCode=code;
+ if(role==="guest"&&!NET.relayConn)NET.relayConn=netMakeRelayGuestConn();
+ const sub=role==="host"?netRelayTopic(code,"to-host")
+  :netRelayTopic(code,"to-guest",NET.token);
+ if(NET.prewarmClients.length){
+  /* adopt the pre-warmed broker connections: subscribe is one packet */
+  NET.relayClients=NET.prewarmClients;NET.prewarmClients=[];
+  clearTimeout(NET.prewarmTimer);NET.prewarmTimer=0;
+  NET.relayClients.forEach(c=>c.subscribe(sub));
+ }else{
+  NET.relayClients=netRelayBrokers().map(url=>
+   mqttClient(url,sub,netRelayOnMsg,netRelayOnState));
+ }
+}
+function netCloseRelay(){
+ NET.relayClients.forEach(c=>c.close());
+ NET.relayClients=[];NET.relayRole=null;NET.relayCode="";NET.relayBroker=null;
+}
+function netRelayHello(){
+ if(!NET.connecting||NET.role!=="guest"||!netRelayAnyConnected())return;
+ if(Date.now()-NET.relayHelloAt<350)return;
+ NET.relayHelloAt=Date.now();
+ netRelaySendToHost(netHelloMsg());
+}
+function netStartGuestRelay(code,seq){
+ if(seq!==NET.joinSeq||!NET.connecting)return;
+ if(NET.relayRole==="guest"&&NET.relayCode===code&&
+    NET.relayClients.some(c=>!c.dead)){netRelayHello();return;}
+ netStartRelay("guest",code);
+ netRelayHello();
+ [400,900,1600,2600,4500,8000,14000,24000].forEach(ms=>{
+  NET.joinTimers.push(setTimeout(()=>{
+   if(seq===NET.joinSeq&&NET.connecting)netRelayHello();},ms));
+ });
+}
+/* ---- same-device tab channel ---- */
+function netLocalHostConn(token){
+ const conn={_kind:"local",_token:token,_closed:false,
+  send:function(obj){
+   if(NET.localChan)try{NET.localChan.postMessage(
+    {from:"host",to:token,payload:obj});}catch(e){}},
+  close:function(){conn._closed=true;}};
+ Object.defineProperty(conn,"open",{get:function(){
+  return !conn._closed&&!!NET.localChan;}});
+ return conn;
+}
+function netLocalGuestConn(){
+ const conn={_kind:"local",_token:NET.token,
+  send:function(obj){
+   if(NET.localChan)try{NET.localChan.postMessage(
+    {from:NET.token,to:"host",payload:obj});}catch(e){}},
+  close:function(){}};
+ Object.defineProperty(conn,"open",{get:function(){return !!NET.localChan;}});
+ return conn;
+}
+function netOpenLocalChan(code){
+ netCloseLocalChan();
+ if(typeof BroadcastChannel==="undefined")return false;
+ let ch;
+ try{ch=new BroadcastChannel("wild-tournament-room-"+code);}
+ catch(e){return false;}
+ NET.localChan=ch;
+ ch.onmessage=function(e){
+  const d=e.data;
+  if(!d||!d.payload)return;
+  if(NET.role==="host"){
+   if(d.to!=="host"||!d.from||d.from==="host")return;
+   const token=String(d.from).slice(0,32);
+   let conn=NET.conns.get(token);
+   if(!conn||conn._kind!=="local")conn=netLocalHostConn(token);
+   netHostMessage(conn,d.payload);
+  }else if(NET.role==="guest"){
+   if(d.to!==NET.token&&d.to!=="*")return;
+   netGuestMessage(d.payload,"local",null);
+  }
+ };
+ return true;
+}
+function netCloseLocalChan(){
+ if(NET.localChan){try{NET.localChan.close();}catch(e){}NET.localChan=null;}
+}
+function netHelloMsg(){
+ /* hero:null = host assigns a random animal nobody in the room has,
+    so joining never gets stuck on choosing/taken animals */
+ return{t:"hello",token:NET.token,name:NET.myName||"",hero:null,
+  ready:NET.myReady,version:2};
+}
+/* ---- pre-warm: opening Online (or idling on the menu) connects the
+   relay brokers + PeerJS broker in the background, so the Create/Join
+   tap only has to subscribe + say hello. Expires if unused. ---- */
+function netPrewarm(){
+ if(NET.role||NET.connecting)return;
+ clearTimeout(NET.prewarmTimer);
+ NET.prewarmTimer=setTimeout(netClosePrewarm,120000);
+ if(!NET.prewarmClients.length)
+  NET.prewarmClients=netRelayBrokers().map(url=>
+   mqttClient(url,null,netRelayOnMsg,netRelayOnState));
+ loadPeerLib().then(PeerCtor=>{
+  if(NET.role||NET.connecting||NET.prePeer)return;
+  if(navigator.onLine===false)return;
+  try{
+   const pp=new PeerCtor(NET_PEER_OPTS);
+   NET.prePeer=pp;NET.prePeerOpen=false;
+   pp.on("open",()=>{if(NET.prePeer===pp)NET.prePeerOpen=true;});
+   pp.on("disconnected",()=>{
+    if(NET.prePeer===pp){NET.prePeerOpen=false;
+     try{pp.reconnect();}catch(e){}}});
+   pp.on("error",()=>{
+    if(NET.prePeer===pp){NET.prePeer=null;NET.prePeerOpen=false;
+     try{pp.destroy();}catch(e){}}});
+  }catch(e){NET.prePeer=null;}
+ }).catch(()=>{});
+}
+function netClosePrewarm(){
+ clearTimeout(NET.prewarmTimer);NET.prewarmTimer=0;
+ NET.prewarmClients.forEach(c=>c.close());
+ NET.prewarmClients=[];
+ if(NET.prePeer){try{NET.prePeer.destroy();}catch(e){}NET.prePeer=null;}
+ NET.prePeerOpen=false;
+}
+/* ---- guest send queue: Ready/team/animal/input taken during a brief
+   drop are kept (latest of each wins) and flushed on reconnect ---- */
+function netQueueMsg(obj){
+ if(!obj||obj.t==="ping")return;
+ NET.queue=NET.queue.filter(q=>q.t!==obj.t);
+ if(NET.queue.length<6)NET.queue.push(obj);
+}
+function netFlushQueue(){
+ if(NET.role!=="guest"||!NET.conn||!NET.conn.open||!NET.queue.length)return;
+ const items=NET.queue;NET.queue=[];
+ items.forEach((obj,i)=>setTimeout(()=>{
+  if(NET.conn&&NET.conn.open)netSend(NET.conn,obj);
+  else netQueueMsg(obj);
+ },i*60));
+}
+function netGuestSend(obj){
+ if(NET.role!=="guest")return false;
+ if(NET.conn&&NET.conn.open&&!NET.connecting)return netSend(NET.conn,obj);
+ netQueueMsg(obj);
+ return false;
+}
+/* ---- Share Invite ---- */
+function netInviteLinkFor(code){
+ /* a #room link only makes sense on a public host (GitHub Pages) or
+    local testing; inside an app frame the address is not shareable,
+    so there the invite carries the plain code instead */
+ try{
+  const host=String(location.hostname||"");
+  const pub=/(^|\.)github\.io$/.test(host)||host==="localhost"||
+   host==="127.0.0.1"||location.protocol==="file:";
+  if(!pub)return null;
+  return String(location.href).split("#")[0]+"#room="+code;
+ }catch(e){return null;}
+}
+function netInviteTextFor(code){
+ const link=code?netInviteLinkFor(code):null;
+ return link
+  ?"🎮 Play Wild Tournament with me!\nTap to join my room: "+link+
+   "\nOr open Online Friends and enter code: "+code
+  :"🎮 Play Wild Tournament with me!\nOpen Online Friends and enter room code: "+code;
+}
+function netCopyText(text){
+ return new Promise(resolve=>{
+  let settled=false;
+  const done=ok=>{if(!settled){settled=true;resolve(!!ok);}};
+  const legacy=()=>{
+   let ta=null;
+   try{
+    ta=document.createElement("textarea");
+    ta.value=text;ta.setAttribute("readonly","");
+    ta.style.cssText="position:fixed;top:0;left:0;width:2em;height:2em;"+
+     "padding:0;border:0;opacity:.01;font-size:16px";
+    document.body.appendChild(ta);ta.focus();ta.select();
+    try{ta.setSelectionRange(0,ta.value.length);}catch(e){}
+    done(document.execCommand("copy"));
+   }catch(e){done(false);}
+   if(ta&&ta.parentNode)ta.parentNode.removeChild(ta);
+  };
+  try{
+   if(navigator.clipboard&&navigator.clipboard.writeText){
+    const pr=navigator.clipboard.writeText(text);
+    if(pr&&pr.then)pr.then(()=>done(true),legacy);else done(true);
+   }else legacy();
+  }catch(e){legacy();}
+ });
+}
+function netShareInvite(){
+ if(!NET.room)return;
+ if(NET.role==="host"&&!netCodeVisible()){
+  netSetStatus("⏳ Wait for ● Online, then share the invite.","bad");
+  netRenderOnline();return;
+ }
+ const code=NET.room,text=netInviteTextFor(code);
+ const fallback=()=>netCopyText(text).then(ok=>{
+  netSetStatus(ok?"📨 Invite copied — paste it to your friend! Room "+code
+   :"Room code is "+code+" — tell it to your friend!","good");
+  netRenderOnline();
+ });
+ let canShare=false;
+ try{
+  canShare=!!(navigator&&typeof navigator.share==="function")&&
+   (typeof navigator.canShare!=="function"||
+    navigator.canShare({title:"Wild Tournament",text}));
+ }catch(e){canShare=false;}
+ if(!canShare){fallback();return;}
+ try{
+  const r=navigator.share({title:"Wild Tournament",text});
+  if(r&&r.catch)r.catch(fallback); /* cancelled/failed: copy instead */
+ }catch(e){fallback();}
+}
+function netRoomCodeFromUrl(){
+ try{
+  const m=/(?:room|code)=([A-Za-z0-9-]{4,14})/.exec(location.hash||"")||
+   /(?:room|code)=([A-Za-z0-9-]{4,14})/.exec(location.search||"")||
+   /#(WILD-[A-Za-z0-9]{4})\b/.exec(location.hash||"");
+  return m?netNormalizeCode(m[1]):"";
+ }catch(e){return "";}
+}
+function netOpenInviteJoin(code){
+ const splash=$("scrSplash");
+ if(splash)try{splash.dispatchEvent(new Event("pointerdown"));}catch(e){}
+ openOnline();
+ $("onlineCodeInput").value=code;
+ netSetStatus("⟳ Joining room "+code+"…");
+ setTimeout(()=>{if(!NET.role&&!NET.connecting)netJoinRoom(code);},60);
+}
 function openOnline(){
  show("scrOnline");
- if(!NET.profileTouched&&!NET.role){
-  /* each tab starts as a different player: Tab 1 = White Cat,
-     Tab 2 = Tiger, Tab 3 = Lion... (name + animal both distinct) */
-  if(TAB.no>1)NET.myHero=(TAB.no-1)%HEROES.length;
-  else NET.myHero=cfg.hero;
-  if(!NET.myName)NET.myName=netCleanName($("onlineName").value||
-   (TAB.no>1?HEROES[NET.myHero].name.split(" ")[0]+" "+TAB.no:"Player 1"));
+ if(!NET.role&&!NET.profileTouched){
+  /* host keeps the chosen fighter (White Cat by default); guests get a
+     random animal from the host, so nothing blocks Create/Join */
+  NET.myHero=cfg.hero;
  }
  netRenderOnline();
- if(!NET.role)netSetStatus("Connecting to online service…");
- loadPeerLib().then(()=>{
-  if(!NET.role)netSetStatus("Ready. Create a room or join with a code.","good");
-  netRenderOnline();
- }).catch(()=>{
-  if(!NET.role)netSetStatus("Online service could not load. Check internet and tap Online again.","bad");
- });
+ if(!NET.role){
+  netSetStatus(navigator.onLine===false
+   ?"📴 No internet — same-device tab rooms still work. Create or join with a code."
+   :"Ready. Create a room or join with a code.","good");
+ }
+ netPrewarm(); /* brokers warm in background: Create/Join tap is instant */
 }
 function netSend(conn,msg){
  try{if(conn&&conn.open){conn.send(msg);return true;}}catch(e){}
  return false;
 }
 function netBroadcast(msg){
- NET.conns.forEach(conn=>netSend(conn,msg));
+ NET.conns.forEach(conn=>{
+  if(msg.t==="snap"&&conn._kind==="relay"){
+   /* relay guests get ~13 snapshots/s (interpolation covers the gap);
+      peer/local guests keep the full rate — no lag for anyone */
+   const now=performance.now();
+   if(now-(conn._lastSnapAt||0)<75)return;
+   conn._lastSnapAt=now;
+  }
+  netSend(conn,msg);
+ });
 }
 function netPublicPlayers(){
  return NET.players.map(p=>({id:p.id,name:p.name,hero:p.hero,team:p.team,
@@ -8911,301 +9539,578 @@ function netBroadcastLobby(){
   players:netPublicPlayers(),state:NET.state});
  netRenderOnline();
 }
+function netClearJoinTimers(){
+ NET.joinTimers.forEach(clearTimeout);NET.joinTimers=[];
+ clearTimeout(NET.joinTimer);NET.joinTimer=0;
+}
 function netResetConnection(keepStatus){
- clearTimeout(NET.reconnectTimer);clearTimeout(NET.joinTimer);
+ clearTimeout(NET.reconnectTimer);NET.reconnectTimer=0;
+ clearTimeout(NET.hostRegTimer);NET.hostRegTimer=0;
+ clearTimeout(NET.hostLocalTimer);NET.hostLocalTimer=0;
+ netClearJoinTimers();
  netStopBgTicker();
- NET.peerGen++;
+ NET.peerGen++;NET.joinSeq++;
  NET.conns.forEach(conn=>{try{conn.close();}catch(e){}});
  NET.conns.clear();
  if(NET.conn){try{NET.conn.close();}catch(e){}NET.conn=null;}
  if(NET.peer){try{NET.peer.destroy();}catch(e){}NET.peer=null;}
+ netCloseRelay();netCloseLocalChan();
  NET.role=null;NET.state="idle";NET.room="";NET.players=[];
  NET.inMatch=false;NET.matchId="";NET.roster=[];NET.myReady=false;
  NET.connecting=false;NET.everConnected=false;NET.reconnectTries=0;
- NET.snaps=[];NET.bulletMap.clear();NET.seenFx=new Set();NET.predX=0;NET.pendingAction=null;
+ NET.transport=null;NET.peerState=null;NET.queue=[];
+ NET.wasReconnecting=false;NET._onlineAnnounced=false;NET._codeShown=false;
+ NET.snaps=[];NET.bulletMap.clear();NET.seenFx=new Set();NET.predX=0;
+ NET.pendingAction=null;NET._renderSig="";
  if(!keepStatus){NET.statusText="";NET.statusKind="";}
 }
 function netLeaveRoom(toMain,message){
  const wasHost=NET.role==="host";
- if(wasHost)netBroadcast({t:"hostLeft"});
- else if(NET.role==="guest")netSend(NET.conn,{t:"leave"});
- NET.intentional=true;
+ if(wasHost){
+  netBroadcast({t:"hostLeft"});
+  if(NET.localChan)try{NET.localChan.postMessage(
+   {from:"host",to:"*",payload:{t:"hostLeft"}});}catch(e){}
+ }else if(NET.role==="guest"){
+  netSend(NET.conn,{t:"leave"});
+  if(NET.localChan&&NET.transport!=="local")try{
+   NET.localChan.postMessage({from:NET.token,to:"host",
+    payload:{t:"leave"}});}catch(e){}
+ }
+ NET.intentional=true;NET.hostLeft=false;
+ netSSSet("wtGuestRoom",null);
  netResetConnection(!!message);
  if(G&&G.online){G=null;paused=false;setPlaying(false);setMusicMode("menu");
   $("hud").classList.remove("on");$("controls").classList.remove("on");}
  if(message)netSetStatus(message,"bad");
  netRenderOnline();
  show(toMain?"scrMain":"scrOnline");
+ if(!toMain)netPrewarm();
 }
-function netAttachPeerEvents(peer,gen){
- peer.on("disconnected",()=>{
-  if(gen!==NET.peerGen||NET.intentional||!NET.role)return;
-  netSetStatus("Connection hiccup — reconnecting…");
-  setTimeout(()=>{try{if(gen===NET.peerGen&&peer&&!peer.destroyed)peer.reconnect();}catch(e){}},700);
+/* ---- host: register the room code with the PeerJS broker in parallel
+   with the local + relay listeners. Broker hiccups retry with backoff
+   forever (slow network must never silently leave a local-only room);
+   a taken code picks a fresh one only before anyone has joined. ---- */
+function netRegisterHostPeer(code,attempt,retry){
+ if(NET.role!=="host"||NET.room!==code||NET.peer)return;
+ if(navigator.onLine===false){
+  if(!netHostIsOnline())NET.peerState="local";
   netRenderOnline();
- });
- peer.on("close",()=>{
-  if(gen!==NET.peerGen||NET.intentional||!NET.role)return;
-  if(NET.role==="guest")netScheduleReconnect();
- });
- peer.on("error",err=>{
-  if(gen!==NET.peerGen||NET.intentional)return;
-  const type=err&&err.type?String(err.type):"";
-  if(NET.role==="host"&&type==="unavailable-id"&&NET.createTries<8){
-   NET.createTries++;
-   const oldPeer=NET.peer;NET.peer=null;
-   try{if(oldPeer)oldPeer.destroy();}catch(e){}
-   NET.room=netRoomCode();
-   netCreatePeer();
-   return;
-  }
-  if(NET.role==="guest"&&(type==="peer-unavailable"||type==="network"||type==="server-error")){
-   if(NET.everConnected){netScheduleReconnect();return;}
-   NET.connecting=false;
-   netSetStatus(type==="peer-unavailable"
-     ?"Room not found. Check the code — host must keep the room open."
-     :"Could not connect. Check internet and try again.","bad");
-   const keepName=NET.myName,keepHero=NET.myHero;
-   netResetConnection(true);NET.myName=keepName;NET.myHero=keepHero;
-   netRenderOnline();return;
-  }
-  if(NET.role)netSetStatus("Online error ("+(type||"connection")+"). Trying to recover…","bad");
-  netRenderOnline();
- });
-}
-async function netCreateRoom(){
- if(NET.connecting||NET.role)return;
- NET.myName=netCleanName($("onlineName").value||NET.myName);
- NET.connecting=true;NET.intentional=false;NET.hostLeft=false;NET.createTries=0;
- netSetStatus("Creating private room…");netRenderOnline();
- try{await loadPeerLib();}
- catch(e){NET.connecting=false;
-  netSetStatus("Online service could not load. Check internet and try again.","bad");
-  netRenderOnline();return;}
- NET.role="host";NET.state="connecting";NET.myId="host";NET.myTeam="blue";
- NET.myReady=true;NET.room=netRoomCode();
- NET.settings={mode:"ctf",map:2,players:10,flags:2,frags:8,time:3,diff:0,speed:cfg.speed};
- NET.players=[{id:"host",name:NET.myName,hero:NET.myHero,team:"blue",
-  ready:true,host:true,connected:true,joinedAt:Date.now(),lastSeen:Date.now()}];
- netEnsureBgTicker();
- netCreatePeer();
- netRenderOnline();
-}
-function netCreatePeer(){
+  clearTimeout(NET.hostRegTimer);
+  NET.hostRegTimer=setTimeout(()=>{
+   if(NET.role==="host"&&NET.room===code&&!NET.peer)
+    netRegisterHostPeer(code,attempt,retry);},2000);
+  return;
+ }
  loadPeerLib().then(PeerCtor=>{
-  if(NET.role!=="host")return;
-  const gen=++NET.peerGen;
-  const peer=new PeerCtor(netPeerId(NET.room),{debug:0,pingInterval:5000});
-  NET.peer=peer;netAttachPeerEvents(peer,gen);
+  if(NET.role!=="host"||NET.room!==code||NET.peer)return;
+  let peer;
+  try{peer=new PeerCtor(netPeerId(code),NET_PEER_OPTS);}
+  catch(e){retryLater();return;}
+  NET.peer=peer;
+  let opened=false;
+  function retryLater(){
+   if(NET.role!=="host"||NET.room!==code)return;
+   if(!netRelaySubscribedAny())NET.peerState="connecting";
+   netRenderOnline();
+   try{peer.destroy();}catch(e){}
+   if(NET.peer===peer)NET.peer=null;
+   const delay=Math.min(10000,700*Math.pow(1.8,Math.min(retry,5)))+
+    Math.random()*400;
+   clearTimeout(NET.hostRegTimer);
+   NET.hostRegTimer=setTimeout(()=>{
+    if(NET.role==="host"&&NET.room===code&&!NET.peer)
+     netRegisterHostPeer(code,attempt,retry+1);},delay);
+  }
+  /* broker socket hung half-open on a slow line: recycle it */
+  clearTimeout(NET.hostRegTimer);
+  NET.hostRegTimer=setTimeout(()=>{
+   if(!opened&&NET.role==="host"&&NET.room===code&&NET.peer===peer)
+    retryLater();},9000);
   peer.on("open",()=>{
-   if(gen!==NET.peerGen)return;
-   NET.connecting=false;NET.state=NET.inMatch?"match":"lobby";NET.everConnected=true;
-   netSetStatus("Room ready! Share code "+NET.room+" with friends.","good");
+   opened=true;clearTimeout(NET.hostRegTimer);
+   if(NET.role!=="host"||NET.room!==code)return;
+   NET.peerState="online";
+   if(!NET._onlineAnnounced){NET._onlineAnnounced=true;
+    netSetStatus("Room ready! Share code "+NET.room+" with friends.","good");}
    netRenderOnline();
   });
   peer.on("connection",conn=>{
-   if(gen!==NET.peerGen)return;
-   netHostAccept(conn);
+   if(NET.role==="host"&&NET.room===code)netHostAccept(conn);
+   else try{conn.close();}catch(e){}
+  });
+  peer.on("disconnected",()=>{
+   if(NET.role!=="host"||NET.room!==code)return;
+   if(!netRelaySubscribedAny())NET.peerState="connecting";
+   netRenderOnline();
+   NET.lastBrokerTry=Date.now();
+   try{peer.reconnect();}catch(e){}
+   clearTimeout(NET.hostRegTimer);
+   NET.hostRegTimer=setTimeout(()=>{
+    if(NET.role!=="host"||NET.room!==code||NET.peer!==peer||
+       !peer.disconnected)return;
+    const remoteIn=[...NET.conns.values()].some(c=>
+     c._kind==="peer"&&c.open);
+    if(!remoteIn)retryLater();
+    else try{peer.reconnect();}catch(e){}
+   },6000);
+  });
+  peer.on("error",err=>{
+   if(NET.role!=="host"||NET.room!==code)return;
+   const type=err&&err.type?String(err.type):"";
+   const guestsIn=NET.players.some(pl=>!pl.host&&pl.connected);
+   if(type==="unavailable-id"&&retry===0&&attempt<5&&!guestsIn&&
+      !NET.inMatch){
+    /* code already taken by a remote room: fresh code (the old one was
+       masked, so nobody could have shared it yet) */
+    clearTimeout(NET.hostRegTimer);
+    try{peer.destroy();}catch(e){}
+    NET.peer=null;
+    netHostChangeCode(attempt+1);
+   }else if(!opened){
+    retryLater();
+   }else{
+    if(!netRelaySubscribedAny())NET.peerState="connecting";
+    netRenderOnline();
+    try{peer.reconnect();}catch(e){}
+   }
   });
  }).catch(()=>{
-  NET.connecting=false;
-  netSetStatus("Online service could not load. Check internet and try again.","bad");
-  netRenderOnline();
+  /* library could not load: local + relay still carry the room;
+     keep trying the library in the background */
+  if(NET.role!=="host"||NET.room!==code)return;
+  clearTimeout(NET.hostRegTimer);
+  NET.hostRegTimer=setTimeout(()=>{
+   if(NET.role==="host"&&NET.room===code&&!NET.peer)
+    netRegisterHostPeer(code,attempt,retry+1);},8000);
  });
 }
-async function netJoinRoom(codeInput,isReconnect){
- const code=netNormalizeCode(codeInput||$("onlineCodeInput").value);
- if(!code){netSetStatus("Type the full code, like WILD-1234.","bad");return;}
- if(NET.connecting&&!isReconnect)return;
- NET.myName=netCleanName($("onlineName").value||NET.myName);
- NET.connecting=true;NET.intentional=false;NET.hostLeft=false;
- netSetStatus(isReconnect?"Reconnecting to "+code+"…":"Joining "+code+"…");
+function netHostChangeCode(attempt){
+ netCloseRelay();netCloseLocalChan();
+ NET.room=netRoomCode();NET._codeShown=false;NET._onlineAnnounced=false;
+ NET.peerState=navigator.onLine===false?"local":"connecting";
+ NET.hostRegStartedAt=Date.now();
+ netOpenLocalChan(NET.room);
+ netStartRelay("host",NET.room);
+ netSetStatus("⏳ Registering room online… wait for ● Online, do not share the code yet.");
  netRenderOnline();
- let PeerCtor;
- try{PeerCtor=await loadPeerLib();}
- catch(e){NET.connecting=false;
-  netSetStatus("Online service could not load. Check internet and try again.","bad");
-  netRenderOnline();return;}
- if(!isReconnect){NET.myReady=false;NET.everConnected=false;NET.reconnectTries=0;}
- NET.role="guest";NET.state="connecting";NET.room=code;NET.myId=NET.token;
+ netRegisterHostPeer(NET.room,attempt,0);
+ netHostLocalWatchdog();
+}
+function netHostLocalWatchdog(){
+ /* if neither PeerJS nor relay reached the internet after a while,
+    show the code for same-device tab joins; online keeps retrying */
+ clearTimeout(NET.hostLocalTimer);
+ NET.hostLocalTimer=setTimeout(()=>{
+  if(NET.role!=="host"||netHostIsOnline())return;
+  NET.peerState="local";
+  netSetStatus("🖥 Same-device room ready — another tab here can join with the code. Still trying to go online for remote friends…");
+  netRenderOnline();
+ },12000);
+}
+function netCreateRoom(){
+ if(NET.role||NET.connecting)return;
+ const typed=$("onlineName").value.trim();
+ NET.myName=typed?netCleanName(typed):HEROES[NET.myHero].name;
+ NET.intentional=false;NET.hostLeft=false;NET.joinFailed=false;
+ NET.role="host";NET.state="lobby";NET.myId="host";NET.myTeam="blue";
+ NET.myReady=true;NET.room=netRoomCode();NET.connecting=false;
+ NET.everConnected=true;NET.transport="host";NET._onlineAnnounced=false;
+ NET._codeShown=false;NET.createTries=0;
+ NET.peerState=navigator.onLine===false?"local":"connecting";
+ NET.hostRegStartedAt=Date.now();
+ NET.settings={mode:"ctf",map:2,players:10,flags:2,frags:8,time:3,
+  diff:0,speed:cfg.speed};
+ NET.players=[{id:"host",name:NET.myName,hero:NET.myHero,team:"blue",
+  ready:true,host:true,connected:true,joinedAt:Date.now(),
+  lastSeen:Date.now()}];
+ /* the room exists instantly on this device + relay; PeerJS registers
+    the same code in parallel — the lobby never waits on the network */
+ netOpenLocalChan(NET.room);
+ netStartRelay("host",NET.room);
  netEnsureBgTicker();
- const gen=++NET.peerGen;
- /* explicit guest ID: no extra ID-fetch request, reconnects are clean */
- const guestPeerId="wild-guest-"+NET.token+"-"+
-   Math.random().toString(36).slice(2,7);
- const peer=new PeerCtor(guestPeerId,{debug:0,pingInterval:5000});
- NET.peer=peer;netAttachPeerEvents(peer,gen);
- peer.on("open",()=>{
-  if(gen!==NET.peerGen)return;
-  const conn=peer.connect(netPeerId(code),{reliable:true,serialization:"json",
-   metadata:{token:NET.token}});
-  NET.conn=conn;netGuestAttach(conn,gen);
-  clearTimeout(NET.joinTimer);
-  NET.joinTimer=setTimeout(()=>{
-   if(gen===NET.peerGen&&NET.role==="guest"&&!NET.everConnected){
-    NET.connecting=false;
-    netSetStatus("Room not found or host is offline. Check the code.","bad");
-    const keepName=NET.myName,keepHero=NET.myHero;
-    netResetConnection(true);NET.myName=keepName;NET.myHero=keepHero;
-    netRenderOnline();
-   }},16000);
- });
+ netSetStatus(NET.peerState==="local"
+  ?"🖥 Same-device room ready — another tab here can join with the code."
+  :"⏳ Registering room online… wait for ● Online, do not share the code yet. Keep this screen open.");
  netRenderOnline();
+ netRegisterHostPeer(NET.room,0,0);
+ netHostLocalWatchdog();
+}
+/* ---- guest: race local + PeerJS + relay in parallel from the tap ---- */
+function netJoinRoom(codeInput,isReconnect){
+ const code=netNormalizeCode(codeInput||$("onlineCodeInput").value);
+ if(!code){
+  netSetStatus("Type the full code, like WILD-1234 — or paste the invite.","bad");
+  netRenderOnline();return;
+ }
+ if(NET.connecting&&!isReconnect)return;
+ if(NET.role==="host")return;
+ if(NET.role==="guest"&&NET.everConnected&&!isReconnect)return;
+ const typed=$("onlineName").value.trim();
+ if(typed)NET.myName=netCleanName(typed);
+ else if(!isReconnect)NET.myName="";
+ NET.intentional=false;NET.hostLeft=false;NET.joinFailed=false;
+ NET.lastJoinCode=code;$("onlineCodeInput").value=code;
+ if(!isReconnect){
+  NET.myReady=false;NET.everConnected=false;NET.reconnectTries=0;
+  NET.lastSnapSeqRecv=0;NET.players=[];NET.wasReconnecting=false;
+ }
+ NET.role="guest";NET.state=isReconnect?"reconnecting":"connecting";
+ NET.room=code;NET.myId=NET.token;NET.connecting=true;NET.transport=null;
+ /* fresh race: drop the old attempt's transports, keep queued inputs */
+ if(NET.peer){try{NET.peer.destroy();}catch(e){}NET.peer=null;}
+ if(NET.conn){try{NET.conn.close();}catch(e){}NET.conn=null;}
+ netCloseRelay();netCloseLocalChan();
+ netEnsureBgTicker();
+ const seq=++NET.joinSeq;
+ netClearJoinTimers();
+ netSetStatus(navigator.onLine===false
+  ?"📴 No internet right now — it will reconnect automatically when internet returns…"
+  :isReconnect?"⟳ Reconnecting to "+code+"…":"⟳ Joining "+code+"…");
+ netRenderOnline();
+ if(!isReconnect)[3000,10000,22000].forEach(ms=>{
+  NET.joinTimers.push(setTimeout(()=>{
+   if(seq===NET.joinSeq&&NET.connecting)
+    netSetStatus(navigator.onLine===false
+     ?"📴 No internet right now — it will reconnect automatically when internet returns…"
+     :"🐌 Slow connection… still connecting — please wait, don't close this screen");
+  },ms));
+ });
+ /* generous deadline on slow nets, but never hangs forever */
+ NET.joinTimers.push(setTimeout(()=>{
+  if(seq===NET.joinSeq&&NET.connecting)
+   netFailJoin(navigator.onLine===false
+    ?"Could not connect. Check internet and tap Try Again."
+    :"Room not found or host is offline. Check the code — host must keep the room open.");
+ },isReconnect?30000:45000));
+ /* 1) same-device tab */
+ if(netOpenLocalChan(code)){
+  const hello=()=>{
+   if(seq!==NET.joinSeq||!NET.connecting||!NET.localChan)return;
+   try{NET.localChan.postMessage(
+    {from:NET.token,to:"host",payload:netHelloMsg()});}catch(e){}
+  };
+  [0,250,700,1500,2400,4000,6500,10000,16000].forEach(ms=>{
+   NET.joinTimers.push(setTimeout(hello,ms));});
+ }
+ /* 2) backup MQTT relay */
+ netStartGuestRelay(code,seq);
+ /* 3) PeerJS/WebRTC */
+ netJoinViaPeer(code,seq,0);
+}
+function netFailJoin(message){
+ if(NET.role!=="guest"||!NET.connecting)return;
+ NET.connecting=false;
+ netClearJoinTimers();
+ if(NET.wasReconnecting){netScheduleReconnect();return;}
+ const keepCode=NET.lastJoinCode;
+ NET.intentional=true;
+ netResetConnection(true);
+ NET.joinFailed=true;NET.lastJoinCode=keepCode;
+ if(keepCode)$("onlineCodeInput").value=keepCode; /* Try Again keeps it */
+ netSetStatus(message,"bad");
+ show("scrOnline");
+ netRenderOnline();
+ netPrewarm(); /* Try Again tap is instant too */
+}
+function netJoinViaPeer(code,seq,tryNo){
+ if(seq!==NET.joinSeq||!NET.connecting||NET.role!=="guest")return;
+ if(navigator.onLine===false){
+  NET.joinTimers.push(setTimeout(()=>{
+   if(seq===NET.joinSeq&&NET.connecting)
+    netJoinViaPeer(code,seq,tryNo);},1500));
+  return;
+ }
+ loadPeerLib().then(PeerCtor=>{
+  if(seq!==NET.joinSeq||!NET.connecting||NET.role!=="guest")return;
+  let peer,adopted=false;
+  if(tryNo===0&&NET.prePeer&&!NET.prePeer.destroyed){
+   peer=NET.prePeer;NET.prePeer=null;adopted=true;
+  }else{
+   try{peer=new PeerCtor(NET_PEER_OPTS);}
+   catch(e){return;} /* relay/local may still win */
+  }
+  NET.peer=peer;
+  let settled=false,opened=adopted&&NET.prePeerOpen;
+  NET.prePeerOpen=false;
+  function failAttempt(){
+   if(settled||seq!==NET.joinSeq||!NET.connecting)return;
+   settled=true;
+   try{peer.destroy();}catch(e){}
+   if(NET.peer===peer)NET.peer=null;
+   /* "peer-unavailable" often just means the host has not finished
+      registering yet on a slow network — retry inside the deadline;
+      relay/local may still win, so this alone never fails the join */
+   if(tryNo<12&&NET.connecting){
+    const delay=Math.min(6000,500*Math.pow(1.6,tryNo))+Math.random()*400;
+    NET.joinTimers.push(setTimeout(()=>{
+     if(seq===NET.joinSeq&&NET.connecting)
+      netJoinViaPeer(code,seq,tryNo+1);},delay));
+   }
+  }
+  NET.joinTimers.push(setTimeout(()=>{
+   if(!opened&&seq===NET.joinSeq&&NET.connecting)failAttempt();
+  },8000)); /* broker registration hung half-open: recycle */
+  function peerOpened(){
+   opened=true;
+   if(seq!==NET.joinSeq||!NET.connecting||NET.role!=="guest")return;
+   let conn;
+   try{conn=peer.connect(netPeerId(code),
+    {reliable:true,serialization:"json",metadata:{token:NET.token}});}
+   catch(e){failAttempt();return;}
+   conn._kind="peer";conn._token=NET.token;
+   NET._peerConn=conn;
+   try{const pc=conn.peerConnection;
+    if(pc)pc.addEventListener("iceconnectionstatechange",()=>{
+     if(pc.iceConnectionState==="failed"&&NET.connecting&&
+        seq===NET.joinSeq)netStartGuestRelay(code,seq);});}catch(e){}
+   conn.on("open",()=>{
+    const hello=()=>{
+     if(seq===NET.joinSeq&&NET.connecting&&conn.open)
+      netSend(conn,netHelloMsg());
+    };
+    hello();
+    [900,2200,4500,9000,16000,26000].forEach(ms=>{
+     NET.joinTimers.push(setTimeout(hello,ms));});
+   });
+   conn.on("data",msg=>{
+    if(msg&&typeof msg==="object")netGuestMessage(msg,"peer",conn);});
+   const dropped=()=>{
+    if(NET.intentional||NET.hostLeft)return;
+    if(NET.transport==="peer"&&NET.conn===conn&&!NET.connecting)
+     netScheduleReconnect();
+    else if(NET.connecting&&seq===NET.joinSeq)failAttempt();
+   };
+   conn.on("close",dropped);
+   conn.on("error",dropped);
+  }
+  peer.on("open",peerOpened);
+  if(opened)peerOpened(); /* pre-warmed peer already registered */
+  peer.on("disconnected",()=>{
+   if(NET.role==="guest"||NET.connecting)
+    try{peer.reconnect();}catch(e){}
+  });
+  peer.on("error",()=>{
+   if(NET.connecting&&seq===NET.joinSeq)failAttempt();
+  });
+ }).catch(()=>{ /* library failed: relay/local carry the join */ });
 }
 function netScheduleReconnect(){
  if(NET.role!=="guest"||NET.intentional||NET.hostLeft||!NET.room)return;
- if(NET.state==="reconnecting"&&NET.reconnectTimer)return;
- if(NET.reconnectTries>=8){
-  const room=NET.room;
-  netLeaveRoom(false,"Connection lost. Room "+room+" could not be rejoined.");
-  return;
- }
- NET.reconnectTries++;NET.state="reconnecting";NET.connecting=true;
- NET.reconnectAt=Date.now()+900+NET.reconnectTries*350;
- netSetStatus("Connection lost — reconnecting ("+NET.reconnectTries+"/8)…","bad");
+ if(NET.connecting)return;
+ NET.wasReconnecting=true;NET.state="reconnecting";
+ NET.reconnectTries++;
+ const delays=[250,600,1200,2200,4000,7000,10000];
+ const delay=delays[Math.min(NET.reconnectTries-1,delays.length-1)]+
+  Math.random()*600;
+ NET.reconnectAt=Date.now()+delay;
+ netSetStatus(navigator.onLine===false
+  ?"📴 No internet right now — it will reconnect automatically when internet returns…"
+  :"⟳ Connection lost — reconnecting to your seat…","bad");
  netRenderOnline();
  clearTimeout(NET.reconnectTimer);
- NET.reconnectTimer=setTimeout(netDoReconnect,900+NET.reconnectTries*350);
+ NET.reconnectTimer=setTimeout(()=>{
+  NET.reconnectTimer=0;NET.reconnectAt=0;
+  if(NET.role!=="guest"||NET.intentional||NET.hostLeft||NET.connecting)
+   return;
+  netJoinRoom(NET.room,true); /* same token = same seat, never gives up */
+ },delay);
 }
-function netDoReconnect(){
- if(NET.role!=="guest"||NET.intentional||NET.hostLeft||!NET.room)return;
- NET.reconnectTimer=0;NET.reconnectAt=0;
- const room=NET.room,wasInMatch=NET.inMatch,matchId=NET.matchId;
- const oldPeer=NET.peer,oldConn=NET.conn;
- NET.peerGen++;NET.peer=null;NET.conn=null;
- try{if(oldConn)oldConn.close();}catch(e){}
- try{if(oldPeer)oldPeer.destroy();}catch(e){}
- NET.inMatch=wasInMatch;NET.matchId=matchId;
- netJoinRoom(room,true);
-}
-function netGuestAttach(conn,gen){
- conn.on("open",()=>{
-  if(gen!==NET.peerGen)return;
-  netSend(conn,{t:"hello",token:NET.token,name:NET.myName,hero:NET.myHero,
-   ready:NET.myReady,version:1});
- });
- conn.on("data",msg=>{
-  if(gen!==NET.peerGen||!msg||typeof msg!=="object")return;
-  netGuestMessage(msg);
- });
- const dropped=()=>{
-  if(gen!==NET.peerGen||NET.intentional||NET.hostLeft)return;
-  if(NET.everConnected)netScheduleReconnect();
- };
- conn.on("close",dropped);
- conn.on("error",dropped);
-}
-function netGuestMessage(msg){
+function netGuestMessage(msg,source,conn){
+ if(!msg||typeof msg!=="object")return;
+ if(msg.t==="pong"){NET.lastMsgAt=Date.now();return;}
+ /* losing transports go silent: only the adopted one may speak,
+    except while a (re)join race is still open — and hostLeft, which
+    must land however it arrives */
+ if(NET.transport&&source!==NET.transport&&!NET.connecting&&
+    msg.t!=="hostLeft")return;
  if(msg.t==="welcome"||msg.t==="lobby"){
-  clearTimeout(NET.joinTimer);
+  const isWelcome=msg.t==="welcome";
+  /* a late duplicate hello answered on the adopted connection:
+     refresh the lobby, but never yank the screen or status */
+  const duplicateWelcome=isWelcome&&NET.everConnected&&
+   !NET.connecting&&!NET.wasReconnecting&&source===NET.transport;
+  if(isWelcome&&!duplicateWelcome){
+   NET.transport=source;
+   NET.conn=source==="local"?netLocalGuestConn()
+    :source==="relay"?(NET.relayConn||netMakeRelayGuestConn()):conn;
+   if(source==="relay")NET.relayConn=NET.conn;
+   /* close the losing internet transports; keep the local channel so
+      a same-device host closing still reaches us instantly */
+   if(source!=="peer"&&NET.peer){
+    try{NET.peer.destroy();}catch(e){}NET.peer=null;}
+   if(source!=="relay")netCloseRelay();
+   netClosePrewarm();
+  }
+  NET.lastMsgAt=Date.now();
+  netClearJoinTimers();
+  const wasReconnecting=NET.wasReconnecting;
   NET.connecting=false;NET.everConnected=true;NET.reconnectTries=0;
+  NET.wasReconnecting=false;NET.joinFailed=false;
   NET.room=netNormalizeCode(msg.room)||NET.room;
   NET.settings=netSanitizeSettings(msg.settings);
-  NET.players=Array.isArray(msg.players)?msg.players.map(p=>({
-   id:String(p.id||""),name:netCleanName(p.name),
-   hero:clamp(Math.round(p.hero||0),0,HEROES.length-1),
-   team:p.team==="red"?"red":"blue",ready:!!p.ready,host:!!p.host,
-   connected:p.connected!==false})):NET.players;
+  NET.players=Array.isArray(msg.players)?msg.players.map(pl=>({
+   id:String(pl.id||""),name:netCleanName(pl.name),
+   hero:clamp(Math.round(pl.hero||0),0,HEROES.length-1),
+   team:pl.team==="red"?"red":"blue",ready:!!pl.ready,host:!!pl.host,
+   connected:pl.connected!==false})):NET.players;
   const me=netMyPlayer();
-  if(me){NET.myTeam=me.team;NET.myReady=!!me.ready;NET.myHero=me.hero;NET.myName=me.name;}
-  if(!NET.inMatch){NET.state="lobby";show("scrOnline");
-   netSetStatus(msg.t==="welcome"?"Joined room "+NET.room+"! Tap Ready.":"Lobby updated.","good");}
-  netRenderOnline();return;
+  if(me){NET.myTeam=me.team;NET.myReady=!!me.ready;
+   NET.myHero=me.hero;NET.myName=me.name;}
+  const queuedProfile=NET.queue.find(q=>q.t==="profile");
+  if(queuedProfile){NET.myReady=!!queuedProfile.ready;
+   NET.myTeam=queuedProfile.team;NET.myHero=queuedProfile.hero;
+   if(queuedProfile.name)NET.myName=queuedProfile.name;}
+  netSSSet("wtGuestRoom",NET.room); /* refresh rejoins the same seat */
+  try{if(/(?:room|code)=/.test(location.hash))
+   history.replaceState(null,"",location.pathname+location.search);}
+  catch(e){}
+  if(!NET.inMatch){
+   NET.state="lobby";if(!duplicateWelcome)show("scrOnline");
+   if(isWelcome&&!duplicateWelcome)netSetStatus(wasReconnecting
+    ?"🎉 Reconnected to room "+NET.room+"!"
+    :"Joined room "+NET.room+"! Tap Ready.","good");
+  }else if(isWelcome&&wasReconnecting){
+   banner("🎉 Reconnected!",1400);
+  }
+  netRenderOnline();
+  if(isWelcome&&!duplicateWelcome)setTimeout(netFlushQueue,90);
+  return;
  }
- if(msg.t==="start"){netGuestStart(msg);return;}
- if(msg.t==="snap"){netReceiveSnapshot(msg);return;}
- if(msg.t==="banner"){banner(String(msg.text||""),msg.ms||1400);return;} /* flag only, gated in banner() */
+ if(msg.t==="start"){NET.lastMsgAt=Date.now();netGuestStart(msg);return;}
+ if(msg.t==="snap"){NET.lastMsgAt=Date.now();netReceiveSnapshot(msg);return;}
+ if(msg.t==="banner"){banner(String(msg.text||""),msg.ms||1400);return;}
  if(msg.t==="system"){netSetStatus(String(msg.text||""),"good");
   netRenderOnline();return;}
  if(msg.t==="full"){
-  NET.connecting=false;
-  netSetStatus("That room is full.","bad");
-  const keepName=NET.myName,keepHero=NET.myHero;
-  netResetConnection(true);NET.myName=keepName;NET.myHero=keepHero;
-  show("scrOnline");netRenderOnline();return;
+  if(NET.connecting&&!NET.everConnected)
+   netFailJoin("That room is full.");
+  return;
  }
  if(msg.t==="hostLeft"){
   NET.hostLeft=true;NET.intentional=true;
+  netSSSet("wtGuestRoom",null);
   netResetConnection(true);
-  if(G&&G.online){G=null;paused=false;setPlaying(false);setMusicMode("menu");
-   $("hud").classList.remove("on");$("controls").classList.remove("on");}
+  if(G&&G.online){G=null;paused=false;setPlaying(false);
+   setMusicMode("menu");$("hud").classList.remove("on");
+   $("controls").classList.remove("on");}
   netSetStatus("Host left the room. Create your own room or join another code.","bad");
-  show("scrOnline");netRenderOnline();return;
+  show("scrOnline");netRenderOnline();netPrewarm();
+  return;
  }
 }
+function netWelcomeMsg(){
+ return{t:"welcome",room:NET.room,settings:NET.settings,
+  players:netPublicPlayers(),state:NET.state};
+}
 function netHostAccept(conn){
- let playerId="";
- const helloTimer=setTimeout(()=>{try{conn.close();}catch(e){}},12000);
- conn.on("open",()=>{});
+ conn._kind="peer";
+ const helloTimer=setTimeout(()=>{
+  if(!conn._token)try{conn.close();}catch(e){}},12000);
  conn.on("data",msg=>{
   if(!msg||typeof msg!=="object")return;
-  if(msg.t==="hello"){
-   clearTimeout(helloTimer);
-   const token=String(msg.token||"").slice(0,32);
-   if(!token){try{conn.close();}catch(e){}return;}
-   playerId=token;
-   let p=NET.players.find(x=>x.id===token);
-   const reconnecting=!!p;
-   if(!p){
-    if(NET.players.length>=NET.settings.players){
-     netSend(conn,{t:"full"});setTimeout(()=>{try{conn.close();}catch(e){}},250);return;}
-    const team=netTeamCount("blue")<=netTeamCount("red")?"blue":"red";
-    p={id:token,name:netUniqueName(msg.name,token),
-     hero:clamp(Math.round(msg.hero||0),0,HEROES.length-1),team,
-     ready:false,host:false,connected:true,joinedAt:Date.now(),lastSeen:Date.now()};
-    NET.players.push(p);
-   }else{
-    p.name=netUniqueName(msg.name||p.name,token);
-    p.hero=clamp(Math.round(msg.hero!==undefined?msg.hero:p.hero),0,HEROES.length-1);
-    p.connected=true;p.lastSeen=Date.now();
-    if(!NET.inMatch)p.ready=!!msg.ready;
-   }
-   const old=NET.conns.get(token);
-   if(old&&old!==conn){try{old.close();}catch(e){}}
-   NET.conns.set(token,conn);
-   netSend(conn,{t:"welcome",room:NET.room,settings:NET.settings,
-    players:netPublicPlayers(),state:NET.state});
-   netBroadcastLobby();
-   netSetStatus(p.name+(reconnecting?" reconnected!":" joined the room!"),"good");
-   if(NET.inMatch&&G&&G.online){
-    const idx=G.players.findIndex(f=>f.netId===token);
-    if(idx>=0){
-     const f=G.players[idx];f.isHuman=true;f.isBot=false;f.name=p.name;
-     f.netInput={left:false,right:false,jump:false,down:false,fire:false,joyY:0,aimDir:0};
-     netSend(conn,netStartMessage(idx));
-     netSend(conn,netMakeSnapshot());
-    }else{
-     netSend(conn,{t:"system",text:"Match already started — wait for the next one."});
-    }
-   }
-   netRenderOnline();return;
-  }
-  if(!playerId)return;
-  const p=NET.players.find(x=>x.id===playerId);
-  if(!p)return;
-  p.lastSeen=Date.now();
-  if(msg.t==="profile"){
-   if(!NET.inMatch){
-    p.name=netUniqueName(msg.name||p.name,p.id);
-    p.hero=clamp(Math.round(msg.hero!==undefined?msg.hero:p.hero),0,HEROES.length-1);
-    p.ready=!!msg.ready;
-    if((msg.team==="blue"||msg.team==="red")&&msg.team!==p.team&&
-       netTeamCount(msg.team)<NET.settings.players/2)p.team=msg.team;
-   }
-   netBroadcastLobby();return;
-  }
-  if(msg.t==="input"){netHostInput(p,msg);return;}
-  if(msg.t==="leave"){netHostGuestGone(p,true);return;}
-  if(msg.t==="ping"){netSend(conn,{t:"pong",at:msg.at});return;}
+  if(msg.t==="hello")clearTimeout(helloTimer);
+  netHostMessage(conn,msg);
  });
  const dropped=()=>{
   clearTimeout(helloTimer);
-  if(!playerId)return;
-  const p=NET.players.find(x=>x.id===playerId);
-  if(p&&NET.conns.get(playerId)===conn)netHostGuestGone(p,false);
+  const token=conn._token;
+  if(!token)return;
+  const pl=NET.players.find(x=>x.id===token);
+  if(pl&&NET.conns.get(token)===conn)netHostGuestGone(pl,false);
  };
  conn.on("close",dropped);
  conn.on("error",dropped);
+}
+function netHostMessage(conn,msg){
+ if(NET.role!=="host"||!msg||typeof msg!=="object")return;
+ if(msg.t==="hello"){
+  const token=String(msg.token||"").slice(0,32);
+  if(!token){try{conn.close();}catch(e){}return;}
+  conn._token=token;
+  let pl=NET.players.find(x=>x.id===token);
+  const existing=NET.conns.get(token);
+  if(pl&&pl.connected&&existing&&existing!==conn&&existing.open){
+   /* parallel transports racing: the first hello owns the seat.
+      Answer on that connection only, so the guest adopts it and a
+      losing transport closing cannot mark the seat offline. */
+   netSend(existing,netWelcomeMsg());
+   return;
+  }
+  const reconnecting=!!pl;
+  if(!pl){
+   if(NET.players.length>=NET.settings.players){
+    netSend(conn,{t:"full"});
+    if(conn._kind==="peer")
+     setTimeout(()=>{try{conn.close();}catch(e){}},250);
+    return;
+   }
+   const team=netTeamCount("blue")<=netTeamCount("red")?"blue":"red";
+   /* random animal nobody connected in the room has — White Cat stays
+      the host's star unless a guest later changes in the lobby */
+   const used=new Set(NET.players.filter(x=>x.connected).map(x=>x.hero));
+   const free=HEROES.map((h,i)=>i).filter(i=>!used.has(i));
+   const hero=free.length?free[Math.floor(Math.random()*free.length)]
+    :Math.floor(Math.random()*HEROES.length);
+   const rawName=String(msg.name||"").trim();
+   pl={id:token,
+    name:netUniqueName(rawName||HEROES[hero].name,token),
+    hero,team,ready:false,host:false,connected:true,
+    joinedAt:Date.now(),lastSeen:Date.now()};
+   NET.players.push(pl);
+  }else{
+   /* same token again: same seat, same animal/team/name back */
+   pl.connected=true;pl.lastSeen=Date.now();
+   if(!NET.inMatch)pl.ready=!!msg.ready;
+  }
+  NET.conns.set(token,conn);
+  netSend(conn,netWelcomeMsg());
+  netBroadcastLobby();
+  netSetStatus(pl.name+(reconnecting?" reconnected!":" joined the room!"),
+   "good");
+  if(NET.inMatch&&G&&G.online){
+   const idx=G.players.findIndex(f=>f.netId===token);
+   if(idx>=0){
+    const f=G.players[idx];f.isHuman=true;f.isBot=false;f.name=pl.name;
+    f.autoPilot=false;
+    f.netInput={left:false,right:false,jump:false,down:false,fire:false,
+     joyY:0,aimDir:0};
+    netSend(conn,netStartMessage(idx));
+    netSend(conn,netMakeSnapshot());
+   }else{
+    netSend(conn,{t:"system",
+     text:"Match already started — wait for the next one."});
+   }
+  }
+  netRenderOnline();return;
+ }
+ /* everything else only counts from the seat's adopted connection */
+ const token=conn._token;
+ if(!token||NET.conns.get(token)!==conn)return;
+ const pl=NET.players.find(x=>x.id===token);
+ if(!pl)return;
+ pl.lastSeen=Date.now();
+ if(!pl.connected){
+  pl.connected=true;
+  if(G&&G.online){
+   const f=G.players.find(x=>x.netId===token);
+   if(f){f.isHuman=true;f.isBot=false;f.name=pl.name;}
+  }
+  netBroadcastLobby();
+ }
+ if(msg.t==="profile"){
+  if(!NET.inMatch){
+   pl.name=netUniqueName(msg.name||pl.name,pl.id);
+   pl.hero=clamp(Math.round(msg.hero!==undefined?msg.hero:pl.hero),
+    0,HEROES.length-1);
+   pl.ready=!!msg.ready;
+   if((msg.team==="blue"||msg.team==="red")&&msg.team!==pl.team&&
+      netTeamCount(msg.team)<NET.settings.players/2)pl.team=msg.team;
+  }
+  netBroadcastLobby();return;
+ }
+ if(msg.t==="input"){netHostInput(pl,msg);return;}
+ if(msg.t==="leave"){netHostGuestGone(pl,true);return;}
+ if(msg.t==="ping"){netSend(conn,{t:"pong",at:msg.at});return;}
 }
 function netHostGuestGone(p,intentional){
  if(!p||p.host)return;
@@ -9236,7 +10141,7 @@ function netSendProfile(){
  const me=netMyPlayer();
  if(me){me.name=NET.myName;me.hero=NET.myHero;me.team=NET.myTeam;me.ready=NET.myReady;}
  if(NET.role==="host")netBroadcastLobby();
- else if(NET.role==="guest")netSend(NET.conn,{t:"profile",name:NET.myName,
+ else if(NET.role==="guest")netGuestSend({t:"profile",name:NET.myName,
   hero:NET.myHero,team:NET.myTeam,ready:NET.myReady});
  netRenderOnline();
 }
@@ -9406,11 +10311,13 @@ function netLocalInput(){
   fire:!!(keys.fire||touch.fire),joyY:touch.joyY||0,aimDir:NET.aimDir||0};
 }
 function netSendInput(force){
- if(NET.role!=="guest"||!NET.conn||!NET.conn.open)return;
+ if(NET.role!=="guest")return;
  const now=performance.now();
  if(!force&&now-NET.lastInputAt<(Q.level>=3?50:Q.level>=1?40:33))return; /* guest input throttle; fire/jump/weapon force-send */
  NET.lastInputAt=now;NET.inputSeq++;
- netSend(NET.conn,{t:"input",seq:NET.inputSeq,jumpSeq:NET.jumpSeq,
+ /* during a brief drop the latest input (with jump/fire/weapon seqs)
+    is queued and flushed on reconnect — a move is never eaten */
+ netGuestSend({t:"input",seq:NET.inputSeq,jumpSeq:NET.jumpSeq,
   fireSeq:NET.fireSeq,actionSeq:NET.actionSeq,action:NET.pendingAction,
   away:tabAway(),input:netLocalInput()});
  NET.pendingAction=null;
@@ -9536,6 +10443,10 @@ function netBroadcastSnapshot(force){
 function netReceiveSnapshot(msg){
  if(NET.role!=="guest")return;
  if(msg.matchId&&NET.matchId&&msg.matchId!==NET.matchId)return;
+ if(msg.seq!==undefined){
+  if(msg.seq<=NET.lastSnapSeqRecv)return; /* relay/peer duplicate */
+  NET.lastSnapSeqRecv=msg.seq;
+ }
  const nowSnap=performance.now();
  if(NET.lastSnapAt){
   const gap=nowSnap-NET.lastSnapAt;
@@ -9754,10 +10665,12 @@ function netFrame(now,dt){
   netSendInput(false);
   netGuestPing(now);
   netApplySnapshots(now,dt);
-  if(NET.inMatch&&NET.lastSnapAt&&now-NET.lastSnapAt>8000&&
-     now-NET.visibleAt>3000&&NET.state==="match"&&!NET.hostLeft){
-   NET.state="reconnecting";
-   netScheduleReconnect();
+  if(!NET.connecting&&!NET.hostLeft&&!document.hidden&&
+     now-NET.visibleAt>3000){
+   if(NET.inMatch&&NET.lastSnapAt&&now-NET.lastSnapAt>8000&&
+      NET.state==="match")netScheduleReconnect();
+   else if(!NET.inMatch&&NET.everConnected&&NET.lastMsgAt&&
+      Date.now()-NET.lastMsgAt>25000)netScheduleReconnect();
   }
  }else if(NET.role==="host"){
   /* a guest whose tab went silent (locked phone, frozen tab) is
@@ -9776,37 +10689,56 @@ function netFrame(now,dt){
 setInterval(()=>netGuestPing(performance.now()),5000);
 /* online screen controls */
 $("onlineCreateBtn").onclick=()=>{audio();SFX.click();netCreateRoom();};
-$("onlineJoinBtn").onclick=()=>{audio();SFX.click();netJoinRoom();};
+$("onlineJoinBtn").onclick=()=>{audio();SFX.click();
+ netJoinRoom(NET.joinFailed?NET.lastJoinCode:undefined);};
 $("onlineHowBtn").onclick=()=>{audio();SFX.click();
- netSetStatus("Host taps Create Room and shares the WILD code. Friends join, tap Ready, host taps Start.");};
-$("onlineCopyBtn").onclick=async()=>{
+ netSetStatus("Host taps Create Room, waits for ● Online, then Share Invite. Friends tap the invite (or enter the WILD code), tap Ready, host taps Start.");};
+$("onlineCopyBtn").onclick=()=>{
  audio();SFX.click();
- try{await navigator.clipboard.writeText(NET.room);
-  netSetStatus("Room code "+NET.room+" copied — send it to friends!","good");}
- catch(e){netSetStatus("Room code is "+NET.room+" — tell it to friends!","good");}
- netRenderOnline();
+ if(!NET.room||(NET.role==="host"&&!netCodeVisible())){
+  netSetStatus("⏳ Wait for ● Online, then copy the code.","bad");
+  netRenderOnline();return;
+ }
+ const code=NET.room,btn=$("onlineCopyBtn");
+ netCopyText(code).then(ok=>{
+  btn.textContent=ok?"✅ Copied!":"📋 Copy Code";
+  netSetStatus(ok?"✅ Code copied — send it to friends!"
+   :"Room code is "+code+" — tell it to friends!","good");
+  setTimeout(()=>{btn.textContent="📋 Copy Code";},1600);
+  netRenderOnline();
+ });
 };
+$("onlineShareBtn").onclick=()=>{audio();SFX.click();netShareInvite();};
 $("onlineName").addEventListener("change",()=>{
  NET.profileTouched=true;
- NET.myName=netCleanName($("onlineName").value);
- $("onlineName").value=NET.myName;netSendProfile();
+ const typed=$("onlineName").value.trim();
+ if(typed){NET.myName=netCleanName(typed);$("onlineName").value=NET.myName;}
+ if(NET.role)netSendProfile();else netRenderOnline();
 });
 $("onlineName").addEventListener("keydown",e=>{
- if(e.key==="Enter"){$("onlineName").blur();netSendProfile();}
+ if(e.key==="Enter"){$("onlineName").blur();
+  if(NET.role)netSendProfile();}
 });
+$("onlineName").addEventListener("focus",netPrewarm);
 $("onlineCodeInput").addEventListener("input",e=>{
- e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,9);
+ /* forgiving: a pasted invite link/text is understood as-is */
+ if(NET.joinFailed){NET.joinFailed=false;netRenderOnline();}
+ netPrewarm();
 });
+$("onlineCodeInput").addEventListener("focus",netPrewarm);
 $("onlineCodeInput").addEventListener("keydown",e=>{
  if(e.key==="Enter")netJoinRoom();
 });
 function netCycleHero(dir){
  NET.profileTouched=true;
  NET.myHero=(NET.myHero+dir+HEROES.length)%HEROES.length;
- cfg.hero=NET.myHero;
- if(NET.myHero===cfg.enemyHero)cfg.enemyHero=(cfg.enemyHero+1)%HEROES.length;
- refreshTeamUI();showHeroDetail(cfg.hero);
- netSendProfile();
+ if(NET.role!=="guest"){ /* guest animal is host-assigned; changing it
+    in the lobby is a profile update, not a new offline pick */
+  cfg.hero=NET.myHero;
+  if(NET.myHero===cfg.enemyHero)cfg.enemyHero=(cfg.enemyHero+1)%HEROES.length;
+  refreshTeamUI();showHeroDetail(cfg.hero);
+ }
+ if(NET.role)netSendProfile();else netRenderOnline();
 }
 $("onlineHeroPrev").onclick=()=>{audio();SFX.click();netCycleHero(-1);};
 $("onlineHeroNext").onclick=()=>{audio();SFX.click();netCycleHero(1);};
@@ -9839,13 +10771,85 @@ window.__wildNetAwayChanged=away=>{
  if(NET.role==="host"&&G&&G.online&&G.me)G.me.autoPilot=away;
  if(!away){
   NET.visibleAt=performance.now();
+  NET.lastMsgAt=Date.now(); /* returning tab: no false silence alarm */
   if(NET.peer&&NET.peer.disconnected&&!NET.peer.destroyed&&NET.role&&
      !NET.intentional){try{NET.peer.reconnect();}catch(e){}}
-  if(NET.role==="guest"){netSendInput(true);netGuestPing(performance.now());}
-  if(NET.role==="host")netBroadcastSnapshot(true);
+  if(NET.role==="guest"){
+   if(NET.conn&&NET.conn.open&&!NET.connecting){
+    netFlushQueue();netSendInput(true);netGuestPing(performance.now());
+   }else if(!NET.connecting&&NET.everConnected)netScheduleReconnect();
+  }
+  if(NET.role==="host"){
+   if(!NET.peer&&NET.room)netRegisterHostPeer(NET.room,0,0);
+   netBroadcastSnapshot(true);netRenderOnline();
+  }
  }
 };
 NET.visibleAt=performance.now();
+/* internet returns / drops: recover in place, never lose the seat */
+window.addEventListener("online",()=>{
+ if(NET.role==="host"&&NET.room){
+  if(NET.peer&&NET.peer.disconnected&&!NET.peer.destroyed)
+   try{NET.peer.reconnect();}catch(e){}
+  else if(!NET.peer)netRegisterHostPeer(NET.room,0,0);
+  netRenderOnline();
+ }else if(NET.role==="guest"&&NET.room){
+  if(NET.wasReconnecting&&!NET.connecting){
+   clearTimeout(NET.reconnectTimer);NET.reconnectTries=0;
+   netScheduleReconnect();
+  }else if(NET.conn&&NET.conn.open){netFlushQueue();netSendInput(true);}
+  else if(!NET.connecting&&NET.everConnected)netScheduleReconnect();
+ }else if(NET.joinFailed&&NET.lastJoinCode&&
+    $("scrOnline").classList.contains("on")){
+  netJoinRoom(NET.lastJoinCode); /* internet back: retry the kept code */
+ }else netPrewarm();
+});
+window.addEventListener("offline",()=>{
+ if(NET.role==="host"&&!netHostIsOnline()){
+  NET.peerState="local";netRenderOnline();
+ }
+ if(NET.connecting&&!NET.wasReconnecting)
+  netSetStatus("📴 No internet right now — it will reconnect automatically when internet returns…");
+ else if(NET.role==="guest"&&NET.everConnected)
+  netSetStatus("📴 No internet — reconnecting automatically when it returns…","bad");
+ netRenderOnline();
+});
+window.addEventListener("pagehide",()=>{
+ if(NET.role==="host"&&NET.room){
+  /* host state lives in this tab; closing/refreshing ends the room,
+     so tell everyone at once instead of leaving them hanging */
+  netBroadcast({t:"hostLeft"});
+  if(NET.localChan)try{NET.localChan.postMessage(
+   {from:"host",to:"*",payload:{t:"hostLeft"}});}catch(e){}
+ }
+ /* guest: no leave message — a refresh rejoins the same seat by token */
+});
+window.addEventListener("hashchange",()=>{
+ const code=netRoomCodeFromUrl();
+ if(code&&!NET.role&&!NET.connecting)netOpenInviteJoin(code);
+});
+/* invite link opened -> straight into the join; refreshed guest tab ->
+   back into its seat. Otherwise warm the transports while the player
+   reads the menu, so Online -> Create/Join feels instant. */
+setTimeout(()=>{
+ const invite=netRoomCodeFromUrl();
+ if(invite){netOpenInviteJoin(invite);return;}
+ const saved=netNormalizeCode(netSSGet("wtGuestRoom")||"");
+ if(saved){
+  openOnline();
+  $("onlineCodeInput").value=saved;
+  netSetStatus("⟳ Rejoining room "+saved+"…");
+  setTimeout(()=>{if(!NET.role&&!NET.connecting)netJoinRoom(saved);},60);
+  return;
+ }
+ const warm=()=>{if(!NET.role&&!NET.connecting&&!G&&
+   typeof bootState!=="undefined"&&bootState==="done")netPrewarm();};
+ setTimeout(()=>{
+  if(window.requestIdleCallback)
+   requestIdleCallback(warm,{timeout:4000});
+  else warm();
+ },2600);
+},80);
 
 /* ================= LOOP (slow by default, smooth on phones) ================= */
 /* Fixed-step simulation with render interpolation: the world advances in
@@ -10065,11 +11069,23 @@ function netBgHousekeeping(now){
   netGuestPing(now);
   /* reconnect timers throttle hard in hidden tabs; the worker tick
      forces an overdue attempt instead of waiting a minute */
-  if(NET.state==="reconnecting"&&NET.reconnectAt&&
+  if(NET.state==="reconnecting"&&NET.reconnectAt&&!NET.connecting&&
      Date.now()>NET.reconnectAt+600){
-   clearTimeout(NET.reconnectTimer);
-   netDoReconnect();
+   clearTimeout(NET.reconnectTimer);NET.reconnectAt=0;
+   netJoinRoom(NET.room,true);
   }
+ }
+ if(NET.role==="host"&&now-(NET._silenceAt||0)>2000){
+  NET._silenceAt=now;
+  /* relay/local guests have no close event: long silence = offline
+     (seat stays saved for reconnect, AI covers in a match) */
+  const limit=NET.inMatch?30000:20000,nowMs=Date.now();
+  for(const pl of NET.players.slice()){
+   if(pl.host||!pl.connected)continue;
+   if(nowMs-(pl.lastSeen||nowMs)>limit)netHostGuestGone(pl,false);
+  }
+  if(!NET.peer&&NET.room&&navigator.onLine!==false)
+   netRegisterHostPeer(NET.room,0,0);
  }
 }
 function bgTick(){
